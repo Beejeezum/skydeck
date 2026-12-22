@@ -1,0 +1,11 @@
+[Unit]
+Description=Check local Sky Deck health every fifteen minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+RandomizedDelaySec=30s
+Unit=skydeck-health.service
+
+[Install]
+WantedBy=timers.target

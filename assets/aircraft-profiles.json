@@ -1,0 +1,161 @@
+{
+  "A320": {
+    "name": "Airbus A320ceo",
+    "typeName": "Airbus A320ceo / A320-200 family",
+    "rangeNm": 3350,
+    "rangeKm": 6200,
+    "lengthM": 37.57,
+    "wingspanM": 35.8,
+    "seating": "150 typical two-class; up to 180 in the cited manufacturer configuration. Airbus figures exclude cabin enablers. The actual airline layout and occupied seats are unknown.",
+    "facts": [
+      {
+        "text": "The first A320 was delivered to Air France on 26 March 1988.",
+        "sourceUrl": "https://www.airbus.com/sites/default/files/2025-11/Airbus-A320-Family-Facts-and-Figures-November-2025.pdf#page=5"
+      },
+      {
+        "text": "“ceo” means Current Engine Option: the original generation before the A320neo.",
+        "sourceUrl": "https://www.airbus.com/en/products-services/commercial-aircraft/passenger-aircraft/a320-family"
+      },
+      {
+        "text": "The A320 is 37.57 metres long from nose to tail.",
+        "sourceUrl": "https://www.airbus.com/sites/default/files/2025-11/Airbus-A320-Family-Facts-and-Figures-November-2025.pdf#page=5"
+      },
+      {
+        "text": "Airbus gives the A320ceo a type range of 3,350 nautical miles — about 6,200 km.",
+        "sourceUrl": "https://www.airbus.com/sites/default/files/2025-11/Airbus-A320-Family-Facts-and-Figures-November-2025.pdf#page=5"
+      }
+    ],
+    "image": "assets/airbus-a320-reference.jpg",
+    "imageCredit": "Sebastian Koppehel · CC BY 4.0",
+    "imageSourceUrl": "https://commons.wikimedia.org/wiki/File:Airbus_A320-200_D-AIZH_at_HAM_2019-04-01.jpg",
+    "photoKind": "Type portrait"
+  },
+  "A20N": {
+    "name": "Airbus A320neo",
+    "typeName": "Airbus A320neo",
+    "rangeNm": 3400,
+    "rangeKm": 6300,
+    "lengthM": 37.57,
+    "wingspanM": 35.8,
+    "seating": "150–180 typical two-class; up to 194 in the cited manufacturer configuration. The actual airline layout and occupied seats are unknown.",
+    "facts": [
+      {
+        "text": "“neo” means New Engine Option, with engine choices from CFM International and Pratt & Whitney.",
+        "sourceUrl": "https://www.aircraft.airbus.com/en/aircraft/a320-family/a320neo"
+      },
+      {
+        "text": "Sharklet wingtips, newer engines and cabin improvements are among its fuel-saving changes.",
+        "sourceUrl": "https://www.aircraft.airbus.com/en/aircraft/a320-family/a320neo"
+      },
+      {
+        "text": "Airbus reports at least 20% less fuel burn per seat than the previous generation.",
+        "sourceUrl": "https://www.aircraft.airbus.com/en/aircraft/a320-family/a320neo"
+      },
+      {
+        "text": "Its published type range reaches 3,400 nautical miles — about 6,300 km.",
+        "sourceUrl": "https://www.aircraft.airbus.com/en/aircraft/a320-family/a320neo"
+      }
+    ],
+    "image": "assets/airbus-a320neo-reference.jpg",
+    "imageCredit": "Shougissime · CC BY-SA 4.0",
+    "imageSourceUrl": "https://commons.wikimedia.org/wiki/File:A320neo_-_F-WNEO_in_flight_near_LFBT_airport.jpg",
+    "photoKind": "Type portrait"
+  },
+  "B738": {
+    "name": "Boeing 737-800",
+    "typeName": "Boeing 737-800 · Next Generation",
+    "rangeNm": 2800,
+    "rangeKm": 5190,
+    "lengthM": 39.5,
+    "wingspanM": 35.8,
+    "seating": "160–180 typical two-class; up to 189 in the cited manufacturer configuration. The actual airline layout and occupied seats are unknown.",
+    "facts": [
+      {
+        "text": "The 737 Next Generation family was designed entirely using 3D digital technology.",
+        "sourceUrl": "https://www.boeing.com/Commercial/737ng/737-next-generation-design-highlights"
+      },
+      {
+        "text": "Its CFM56-7B engine family is shared across the 737 Next Generation lineup.",
+        "sourceUrl": "https://www.boeing.com/Commercial/737ng"
+      },
+      {
+        "text": "The 737NG wing has 25% more area than the earlier 737 Classic wing.",
+        "sourceUrl": "https://www.boeing.com/Commercial/737ng/737-next-generation-design-highlights"
+      },
+      {
+        "text": "Boeing quotes a 737-800 type range of up to 2,800 nautical miles — about 5,190 km.",
+        "sourceUrl": "https://www.boeing.com/Commercial/737ng"
+      }
+    ],
+    "image": "assets/boeing-737-800-reference.jpg",
+    "imageCredit": "Pasci23456 · CC0",
+    "imageSourceUrl": "https://commons.wikimedia.org/wiki/File:KLM_Boeing_737-800_PH-BCA_landing_at_EHAM_2.jpg",
+    "photoKind": "Type portrait"
+  },
+  "C172": {
+    "name": "Cessna 172",
+    "typeName": "Cessna 172 / Skyhawk family",
+    "rangeNm": null,
+    "rangeKm": null,
+    "lengthM": null,
+    "wingspanM": null,
+    "seating": "Varies by aircraft variant.",
+    "familyLevel": true,
+    "variantNote": "Family-level history and features; exact performance and cabin specifications require the individual variant.",
+    "facts": [
+      {
+        "text": "The Cessna 172 first took to the sky on 12 June 1955.",
+        "sourceUrl": "https://media.txtav.com/193438-iconic-cessna-skyhawk-celebrates-65-years-since-first-flight/"
+      },
+      {
+        "text": "With refueling along the way, a Skyhawk once stayed airborne for 64 days, 22 hours and 19 minutes.",
+        "sourceUrl": "https://cessna.txtav.com/-/media/cessna/files/brochures/txtav_cessna_pistons_brochure.pdf#page=6"
+      },
+      {
+        "text": "Its high wing and wraparound windows give pilots a broad view.",
+        "sourceUrl": "https://cessna.txtav.com/-/media/cessna/files/brochures/txtav_cessna_pistons_brochure.pdf#page=6"
+      },
+      {
+        "text": "By 2025, more than 45,000 Cessna 172s had been delivered in over 40 countries.",
+        "sourceUrl": "https://media.txtav.com/252138-cessna-skyhawk-soars-with-enhanced-efficiency-solid-state-dual-electronic-ignition-system-introduced-to-the-industry-leading-piston/"
+      }
+    ],
+    "image": "assets/cessna-172-reference.jpg",
+    "imageCredit": "Seaotter7778 · CC BY 4.0",
+    "imageSourceUrl": "https://commons.wikimedia.org/wiki/File:Cessna_172_on_ground.jpg",
+    "photoKind": "Type portrait"
+  },
+  "P28A": {
+    "name": "Piper PA-28",
+    "typeName": "Piper PA-28 fixed-gear family",
+    "rangeNm": null,
+    "rangeKm": null,
+    "lengthM": null,
+    "wingspanM": null,
+    "seating": "Varies by aircraft variant.",
+    "familyLevel": true,
+    "variantNote": "Family-level history and features; exact performance and cabin specifications require the individual variant.",
+    "facts": [
+      {
+        "text": "The PA-28 Cherokee made its debut in 1961.",
+        "sourceUrl": "https://www.piper.com/blog/piper-history/"
+      },
+      {
+        "text": "The Warrior, Archer and Dakota grew out of the original Cherokee design.",
+        "sourceUrl": "https://www.piper.com/blog/piper-history/"
+      },
+      {
+        "text": "Piper delivered its 5,000th Archer in 2020.",
+        "sourceUrl": "https://www.piper.com/blog/piper-history/"
+      },
+      {
+        "text": "The Archer family is built in Vero Beach, Florida.",
+        "sourceUrl": "https://www.piper.com/press-releases/piper-aircraft-resumes-factory-tours-at-vero-beach-florida-headquarters/"
+      }
+    ],
+    "image": "assets/piper-pa28-reference.jpg",
+    "imageCredit": "Huhu Uet · CC BY 3.0",
+    "imageSourceUrl": "https://commons.wikimedia.org/wiki/File:Piper_PA-28-181_Archer_II_(D-EOCM)_02.jpg",
+    "photoKind": "Type portrait"
+  }
+}

@@ -1,0 +1,26 @@
+[Unit]
+Description=Sky Deck optional Chromium kiosk
+Wants=skydeck-companion.service
+After=skydeck-companion.service graphical-session.target
+PartOf=graphical-session.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=exec
+EnvironmentFile=%h/.config/skydeck/runtime.env
+ExecStart=/usr/bin/python3 ${SKY_DECK_ROOT}/current/app/ops/run_kiosk.py
+Restart=on-failure
+RestartSec=8s
+TimeoutStopSec=15s
+UMask=0077
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=skydeck-kiosk
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=50
+
+[Install]
+WantedBy=graphical-session.target

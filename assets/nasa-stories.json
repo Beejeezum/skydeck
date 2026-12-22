@@ -1,0 +1,262 @@
+[
+  {
+    "id": "nasa-webb-cosmic-cliffs",
+    "type": "space",
+    "title": "Where stars begin.",
+    "kicker": "WEBB / ARCHIVE · RELEASED 12 JUL 2022",
+    "subtitle": "Cosmic Cliffs · James Webb Space Telescope",
+    "description": "A stellar nursery 7,600 light-years away: Webb peers through dust to reveal hundreds of hidden stars, while powerful young stars carve this enormous wall of gas.",
+    "image": "assets/nasa-webb-cosmic-cliffs.jpg",
+    "imageCredit": "NASA, ESA, CSA, STScI",
+    "imageSourceUrl": "https://images.nasa.gov/details/carina_nebula",
+    "imageUrl": "https://images-assets.nasa.gov/image/carina_nebula/carina_nebula~large.jpg",
+    "observedAt": "2022-06-03",
+    "publishedAt": "2022-07-12",
+    "capturedAt": "2022-06-03",
+    "dateLabel": "Observed 3 June 2022",
+    "photoKind": "Archival near-infrared science image · assigned colors",
+    "source": "NASA Webb image release",
+    "facts": [
+      {
+        "text": "Webb’s infrared view revealed hundreds of previously hidden stars. The dust concealing them in visible light becomes easier to see through.",
+        "sourceUrl": "https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/",
+        "scope": "Newly revealed stars; qualitative count."
+      },
+      {
+        "text": "The tallest peaks reach about 7 light-years high. Even light would need roughly seven years to cross that height.",
+        "sourceUrl": "https://science.nasa.gov/missions/webb/nasas-webb-reveals-cosmic-cliffs-glittering-landscape-of-star-birth/",
+        "scope": "Approximate height of the tallest gas structures pictured."
+      },
+      {
+        "text": "These clouds are roughly 7,600 light-years away. The light Webb caught began its journey about 7,600 years ago.",
+        "sourceUrl": "https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/",
+        "scope": "Approximate distance to NGC 3324."
+      },
+      {
+        "text": "A star’s earliest rapid formation stage lasts about 50,000–100,000 years—a brief chapter in a star’s life.",
+        "sourceUrl": "https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/",
+        "scope": "Early formation stage, not all stellar ages."
+      },
+      {
+        "text": "Look for wisps above the ridge: hot gas and dust stream away as radiation from powerful young stars sculpts the cloud.",
+        "sourceUrl": "https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/",
+        "scope": "Pictured gas and dust outflows."
+      },
+      {
+        "text": "Across our Milky Way, planets outnumber stars. Kepler’s discoveries revealed a galaxy filled with worlds.",
+        "sourceUrl": "https://science.nasa.gov/exoplanets/facts/",
+        "scope": "Milky Way population estimate; not a planet count for this image.",
+        "label": "Across our galaxy"
+      }
+    ],
+    "dateNote": "NASA’s NIRCam asset record confirms exposure on 3 June 2022 and public release on 12 July 2022.",
+    "imageWidth": 1920,
+    "imageHeight": 1111,
+    "isLive": false,
+    "imageBytes": 389076,
+    "imageSha256": "e84c3f04074f32bada99d54c7d5b8632bba687ed287850674bcd26a692be34bd",
+    "usage": {
+      "termsUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "scope": "Personal educational/informational display, retain full image credits and source links; no NASA endorsement implied.",
+      "modification": "Provider-supplied image variant downloaded unchanged. No local image editing."
+    },
+    "stats": [
+      {
+        "label": "Newly revealed stars",
+        "value": "Hundreds",
+        "unit": "stars",
+        "sourceUrl": "https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/",
+        "scope": "New stars revealed; qualitative count.",
+        "approximate": true
+      },
+      {
+        "label": "Tallest peaks",
+        "value": "~7",
+        "unit": "light-years",
+        "sourceUrl": "https://science.nasa.gov/missions/webb/nasas-webb-reveals-cosmic-cliffs-glittering-landscape-of-star-birth/",
+        "scope": "Approximate height of the tallest gas structures pictured.",
+        "approximate": true
+      },
+      {
+        "label": "Distance",
+        "value": "~7,600",
+        "unit": "light-years",
+        "sourceUrl": "https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/",
+        "scope": "Distance to NGC 3324.",
+        "approximate": true
+      },
+      {
+        "label": "Image spans",
+        "value": "~16",
+        "unit": "light-years",
+        "sourceUrl": "https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/",
+        "scope": "Full original image width, before display cropping.",
+        "approximate": true
+      }
+    ],
+    "releaseDate": "2022-07-12",
+    "observationSourceUrl": "https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/",
+    "factsVerifiedAt": "2026-12-22"
+  },
+  {
+    "id": "nasa-iss-upward-lightning",
+    "type": "space",
+    "title": "Lightning reaches up.",
+    "kicker": "EARTH FROM ORBIT / ARCHIVE · 3 JUL 2025",
+    "subtitle": "A storm seen from the International Space Station",
+    "description": "Lightning breaks out of a thunderstorm and climbs toward space. From the ISS, Nichole Ayers caught this rare electrical bridge above the clouds.",
+    "image": "assets/orbital-lightning.png",
+    "imageCredit": "NASA / Nichole Ayers",
+    "imageSourceUrl": "https://science.nasa.gov/svs/gigantic-jet-seen-from-the-iss/",
+    "imageUrl": "https://assets.science.nasa.gov/content/dam/science/cds/svs/a030000/a031300/a031384/iss073e0281502-1080p.png",
+    "observedAt": "2025-07-03",
+    "publishedAt": "2026-04-01",
+    "capturedAt": "2025-07-03",
+    "dateLabel": "Observed 3 July 2025",
+    "photoKind": "Archival astronaut photograph · not live",
+    "source": "NASA Scientific Visualization Studio",
+    "facts": [
+      {
+        "text": "Gigantic jets can connect thunderclouds around 20 km high with the upper atmosphere around 100 km up.",
+        "sourceUrl": "https://science.nasa.gov/science-research/heliophysics/a-gigantic-jet-caught-on-camera-a-spritacular-moment-for-nasa-astronaut-nicole-ayers/",
+        "scope": "General gigantic-jet dimensions, not a measured height of the photographed flash."
+      },
+      {
+        "text": "A storm’s turbulent top can let lightning break free and race upward toward space, carrying electrical charge out of the cloud.",
+        "sourceUrl": "https://science.nasa.gov/science-research/heliophysics/a-gigantic-jet-caught-on-camera-a-spritacular-moment-for-nasa-astronaut-nicole-ayers/",
+        "scope": "General gigantic-jet formation process."
+      },
+      {
+        "text": "This flash was first thought to be a sprite. Scientists identified Ayers’ photograph as the rarer gigantic jet.",
+        "sourceUrl": "https://science.nasa.gov/science-research/heliophysics/a-gigantic-jet-caught-on-camera-a-spritacular-moment-for-nasa-astronaut-nicole-ayers/",
+        "scope": "NASA identification of the 3 July 2025 event."
+      },
+      {
+        "text": "Sprites form high above thunderstorms, around 80 km up, after powerful lightning strikes. Gigantic jets burst directly from cloud tops.",
+        "sourceUrl": "https://science.nasa.gov/science-research/heliophysics/a-gigantic-jet-caught-on-camera-a-spritacular-moment-for-nasa-astronaut-nicole-ayers/",
+        "scope": "Comparison of two different high-altitude electrical phenomena."
+      },
+      {
+        "text": "The space station carrying the photographer circles Earth about every 90 minutes, traveling roughly five miles each second.",
+        "sourceUrl": "https://www.nasa.gov/international-space-station/space-station-facts-and-figures/",
+        "scope": "General ISS orbit and speed, not a measurement derived from this photograph."
+      }
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1080,
+    "isLive": false,
+    "imageBytes": 2393718,
+    "imageSha256": "a464382235efb9db6e2b3f855f552644af603f9bde60dc691680ba1c46b01d3a",
+    "usage": {
+      "termsUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "scope": "Personal educational/informational display, retain full image credits and source links; no NASA endorsement implied.",
+      "modification": "Provider-supplied image variant downloaded unchanged. No local image editing."
+    },
+    "stats": [
+      {
+        "label": "ISS orbit",
+        "value": "~90",
+        "unit": "minutes",
+        "sourceUrl": "https://www.nasa.gov/international-space-station/space-station-facts-and-figures/",
+        "scope": "General space-station orbit duration.",
+        "approximate": true
+      },
+      {
+        "label": "ISS speed",
+        "value": "~5",
+        "unit": "miles / second",
+        "sourceUrl": "https://www.nasa.gov/international-space-station/space-station-facts-and-figures/",
+        "scope": "General space-station orbital speed.",
+        "approximate": true
+      }
+    ],
+    "factsVerifiedAt": "2026-12-22"
+  },
+  {
+    "id": "nasa-sdo-x87-flare",
+    "type": "space",
+    "title": "Our star, unleashed.",
+    "kicker": "THE SUN / ARCHIVE · 14 MAY 2024",
+    "subtitle": "An X8.7 solar flare · Solar Dynamics Observatory",
+    "description": "A flash at the Sun’s edge releases stored magnetic energy. This X8.7 flare reveals a star whose outer atmosphere can be far hotter than its surface.",
+    "image": "assets/nasa-sdo-flare-2024.jpg",
+    "imageCredit": "NASA / SDO",
+    "imageSourceUrl": "https://science.nasa.gov/svs/largest-flare-yet-from-solar-cycle-25/",
+    "imageUrl": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/svs/a010000/a014500/a014592/X8pt7_Flare_1651_May_14_2024_171-131-193-304_crop.jpg?w=1920&h=1080&fit=clip",
+    "observedAt": "2024-05-14",
+    "publishedAt": "2024-05-14",
+    "capturedAt": "2024-05-14",
+    "dateLabel": "Observed 14 May 2024",
+    "photoKind": "Archival extreme-ultraviolet data composite · assigned colors",
+    "source": "NASA / Solar Dynamics Observatory",
+    "facts": [
+      {
+        "text": "This flare reached X8.7. X is the strongest flare class; its peak came at 12:51 p.m. Eastern Time on 14 May 2024.",
+        "sourceUrl": "https://science.nasa.gov/svs/largest-flare-yet-from-solar-cycle-25/",
+        "scope": "Classification and peak time of this particular flare."
+      },
+      {
+        "text": "Light from the Sun needs about eight minutes to reach Earth. We always see our star a little in the past.",
+        "sourceUrl": "https://science.nasa.gov/svs/largest-flare-yet-from-solar-cycle-25/",
+        "scope": "General Sun–Earth light-travel time."
+      },
+      {
+        "text": "Those giant arches are coronal loops: magnetic arcs in the Sun’s outer atmosphere, revealed by ultraviolet light.",
+        "sourceUrl": "https://science.nasa.gov/svs/sdo-wavelength-graphics/",
+        "scope": "Coronal features revealed by SDO, including its 171-angstrom channel."
+      },
+      {
+        "text": "The Sun’s outer atmosphere can reach about 2 million °C—far hotter than its roughly 5,500 °C surface.",
+        "sourceUrl": "https://science.nasa.gov/sun/facts/",
+        "scope": "General coronal and photospheric temperatures, not a measured temperature of this flare."
+      },
+      {
+        "text": "The Sun has enough volume for about 1.3 million Earths. Our whole planet is tiny beside this one star.",
+        "sourceUrl": "https://science.nasa.gov/sun/facts/",
+        "scope": "Volume comparison, not a mass comparison."
+      },
+      {
+        "text": "The Sun’s electrically charged gas rotates at different speeds: about 25 days at the equator and 36 days at the poles.",
+        "sourceUrl": "https://science.nasa.gov/sun/facts/",
+        "scope": "General solar rotation rates."
+      }
+    ],
+    "imageWidth": 1920,
+    "imageHeight": 1080,
+    "isLive": false,
+    "imageBytes": 286365,
+    "imageSha256": "8133a3c4d117c7b837c0891bb4461a4032b7e5236fb166a99959c8aa926fe8f6",
+    "usage": {
+      "termsUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "scope": "Personal educational/informational display, retain full image credits and source links; no NASA endorsement implied.",
+      "modification": "Provider-supplied image variant downloaded unchanged. No local image editing."
+    },
+    "stats": [
+      {
+        "label": "Flare class",
+        "value": "X8.7",
+        "unit": "",
+        "sourceUrl": "https://science.nasa.gov/svs/largest-flare-yet-from-solar-cycle-25/",
+        "scope": "This event’s X-ray flare classification.",
+        "approximate": false
+      },
+      {
+        "label": "Sunlight travel",
+        "value": "~8",
+        "unit": "minutes",
+        "sourceUrl": "https://science.nasa.gov/svs/largest-flare-yet-from-solar-cycle-25/",
+        "scope": "General Sun–Earth light-travel time.",
+        "approximate": true
+      },
+      {
+        "label": "Sun’s volume",
+        "value": "~1.3 million",
+        "unit": "Earth volumes",
+        "sourceUrl": "https://science.nasa.gov/sun/facts/",
+        "scope": "Volume comparison, not mass.",
+        "approximate": true
+      }
+    ],
+    "factsVerifiedAt": "2026-12-22"
+  }
+]

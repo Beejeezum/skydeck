@@ -1,0 +1,6 @@
+# Exact versions already installed and smoke-tested in the existing local venv.
+skyfield==1.55
+jplephem==2.24
+numpy==2.0.2
+sgp4==2.25
+certifi==2026.11.20

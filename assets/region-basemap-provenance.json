@@ -1,0 +1,36 @@
+{
+  "retrievedAt": "2026-12-22T20:49:53.775043+00:00",
+  "license": "Public domain: Natural Earth and OurAirports",
+  "sourceURLs": [
+    "https://www.naturalearthdata.com/about/terms-of-use/",
+    "https://ourairports.com/data/"
+  ],
+  "operation": "Geographic rectangular clipping of source polygons; original airport points selected by ICAO identifier. No invented geography.",
+  "regionBounds": [
+    -81.3,
+    25.3,
+    -79.3,
+    27.4
+  ],
+  "outputSha256": "4339bbeea20d3a524ac0961268a75d194cccc2171d80c76d21877c362f77bcd8",
+  "sources": [
+    {
+      "sourceURL": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_land.geojson",
+      "file": "land.geojson",
+      "sha256": "1ac90796408bc6ad6911d69448485d3c4dbf2190370080368a09976e1c9f7416",
+      "bytes": 10157965
+    },
+    {
+      "sourceURL": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_lakes.geojson",
+      "file": "lakes.geojson",
+      "sha256": "2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9",
+      "bytes": 5043554
+    },
+    {
+      "sourceURL": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+      "file": "airports.csv",
+      "sha256": "8de02b2b84e2188775173fc6b12e6efcc0a9f0266101df4171c5a2078d452f96",
+      "bytes": 12791881
+    }
+  ]
+}

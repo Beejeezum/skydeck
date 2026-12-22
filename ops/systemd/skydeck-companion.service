@@ -1,0 +1,24 @@
+[Unit]
+Description=Sky Deck loopback companion
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=exec
+EnvironmentFile=%h/.config/skydeck/runtime.env
+ExecStart=/usr/bin/python3 ${SKY_DECK_ROOT}/current/app/ops/run_companion.py
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=20s
+UMask=0077
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+PrivateTmp=yes
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=skydeck-companion
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=100
+
+[Install]
+WantedBy=default.target

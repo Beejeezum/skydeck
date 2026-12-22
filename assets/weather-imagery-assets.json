@@ -1,0 +1,47 @@
+{
+  "assets": [
+    {
+      "url": "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/se/GEOCOLOR/20263562016_GOES19-ABI-se-GEOCOLOR-2400x2400.jpg",
+      "status": 200,
+      "contentType": "image/jpeg",
+      "contentLength": "3536615",
+      "lastModified": "Tue, 22 Dec 2026 20:21:56 GMT",
+      "checkedAt": "2026-12-22T20:23:35.766087+00:00",
+      "width": 2400,
+      "height": 2400,
+      "frames": 1,
+      "file": "goes19-southeast-geocolor-snapshot.jpg",
+      "bytes": 3536615,
+      "sha256": "2d2017641b5086f88c5b471feaf9ba68e202b03b40cf44c864d39ab4f40c462a",
+      "sourceURL": "https://www.star.nesdis.noaa.gov/GOES/sector_band.php?sat=G19&sector=se&band=GEOCOLOR&length=48",
+      "credit": "CIRA/NOAA; NOAA/NESDIS/STAR GOES-19",
+      "permission": "Official NOAA STAR GeoColor informational imagery; retain source credit, no endorsement implied.",
+      "modifications": "Downloaded official provider output unchanged; no local image editing.",
+      "notLiveAtHome": "Regional cloud-top composite, not a camera view or a street-level precipitation sensor.",
+      "observationAt": "2026-12-22T20:16:00Z"
+    },
+    {
+      "url": "https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/se/GEOCOLOR/20263561616-20263562011-GOES19-ABI-SE-GEOCOLOR-600x600.gif",
+      "status": 200,
+      "contentType": "image/gif",
+      "contentLength": "8346547",
+      "lastModified": "Tue, 22 Dec 2026 20:19:02 GMT",
+      "checkedAt": "2026-12-22T20:23:35.799238+00:00",
+      "width": 600,
+      "height": 600,
+      "frames": 50,
+      "file": "goes19-southeast-geocolor-loop.gif",
+      "bytes": 8346547,
+      "sha256": "43749625ab4d1aea025c968dc07e55511902e7169b3802c636b81b84d1ec7f47",
+      "sourceURL": "https://www.star.nesdis.noaa.gov/GOES/sector_band.php?sat=G19&sector=se&band=GEOCOLOR&length=48",
+      "credit": "CIRA/NOAA; NOAA/NESDIS/STAR GOES-19",
+      "permission": "Official NOAA STAR GeoColor informational imagery; retain source credit, no endorsement implied.",
+      "modifications": "Downloaded official provider output unchanged; no local image editing.",
+      "notLiveAtHome": "Regional cloud-top composite, not a camera view or a street-level precipitation sensor.",
+      "firstObservationAt": "2026-12-22T16:16:00Z",
+      "lastObservationAt": "2026-12-22T20:11:00Z",
+      "nominalFrameIntervalMinutes": 5
+    }
+  ],
+  "availabilityProof": "work/living-room-lab/research/imagery-asset-checks.json"
+}

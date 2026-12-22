@@ -1,0 +1,6 @@
+# OPTIONAL system-wide journal storage policy; review its effect on all services.
+# This file is not installed by any Sky Deck script.
+[Journal]
+SystemMaxUse=200M
+RuntimeMaxUse=50M
+MaxRetentionSec=14day

@@ -1,0 +1,174 @@
+{
+  "stories": [
+    {
+      "id": "sample-a320",
+      "type": "aircraft",
+      "icaoType": "A320",
+      "title": "Airbus A320ceo",
+      "subtitle": "TYPE STUDY · SAMPLE direction: southeast, 28° up",
+      "image": "assets/airbus-a320-reference.jpg",
+      "imageCredit": "Sebastian Koppehel · CC BY 4.0",
+      "imageSourceUrl": "https://commons.wikimedia.org/wiki/File:Airbus_A320-200_D-AIZH_at_HAM_2019-04-01.jpg",
+      "photoKind": "Type portrait",
+      "facts": [
+        {
+          "text": "Manufacturer-published type range: up to 3,350 nautical miles (6,200 km). This is not fuel remaining or this aircraft’s remaining range.",
+          "sourceUrl": "https://www.airbus.com/sites/default/files/2025-11/Airbus-A320-Family-Facts-and-Figures-November-2025.pdf#page=5"
+        },
+        {
+          "text": "150 typical two-class; up to 180 in the cited manufacturer configuration. Airbus figures exclude cabin enablers. The actual airline layout and occupied seats are unknown.",
+          "sourceUrl": "https://www.airbus.com/sites/default/files/2025-11/Airbus-A320-Family-Facts-and-Figures-November-2025.pdf#page=5"
+        },
+        {
+          "text": "Published dimensions: 37.57 m long, with a 35.8 m wingspan.",
+          "sourceUrl": "https://www.airbus.com/sites/default/files/2025-11/Airbus-A320-Family-Facts-and-Figures-November-2025.pdf#page=5"
+        },
+        {
+          "text": "“ceo” identifies the original Current Engine Option generation of the A320 family.",
+          "sourceUrl": "https://www.airbus.com/en/products-services/commercial-aircraft/passenger-aircraft/a320-family"
+        }
+      ],
+      "route": {
+        "origin": null,
+        "destination": null,
+        "verified": false
+      },
+      "azimuth": 135,
+      "elevation": 28,
+      "positionKind": "SAMPLE",
+      "source": "Type study"
+    },
+    {
+      "id": "sample-a20n",
+      "type": "aircraft",
+      "icaoType": "A20N",
+      "title": "Airbus A320neo",
+      "subtitle": "TYPE STUDY · SAMPLE direction: south-southwest, 32° up",
+      "image": "assets/airbus-a320neo-reference.jpg",
+      "imageCredit": "Shougissime · CC BY-SA 4.0",
+      "imageSourceUrl": "https://commons.wikimedia.org/wiki/File:A320neo_-_F-WNEO_in_flight_near_LFBT_airport.jpg",
+      "photoKind": "Type portrait",
+      "facts": [
+        {
+          "text": "Manufacturer-published type range: up to 3,400 nautical miles (6,300 km). This is not fuel remaining or this aircraft’s remaining range.",
+          "sourceUrl": "https://www.aircraft.airbus.com/en/aircraft/a320-family/a320neo"
+        },
+        {
+          "text": "150–180 typical two-class; up to 194 in the cited manufacturer configuration. The actual airline layout and occupied seats are unknown.",
+          "sourceUrl": "https://www.aircraft.airbus.com/en/aircraft/a320-family/a320neo"
+        },
+        {
+          "text": "Published dimensions: 37.57 m long, with a 35.8 m wingspan.",
+          "sourceUrl": "https://www.aircraft.airbus.com/en/aircraft/a320-family/a320neo"
+        },
+        {
+          "text": "“neo” means New Engine Option; Airbus lists engine choices from CFM International and Pratt & Whitney.",
+          "sourceUrl": "https://www.aircraft.airbus.com/en/aircraft/a320-family/a320neo"
+        }
+      ],
+      "route": {
+        "origin": null,
+        "destination": null,
+        "verified": false
+      },
+      "azimuth": 210,
+      "elevation": 32,
+      "positionKind": "SAMPLE",
+      "source": "Type study"
+    },
+    {
+      "id": "sample-b738",
+      "type": "aircraft",
+      "icaoType": "B738",
+      "title": "Boeing 737-800",
+      "subtitle": "TYPE STUDY · SAMPLE direction: northwest, 42° up",
+      "image": "assets/boeing-737-800-reference.jpg",
+      "imageCredit": "Pasci23456 · CC0",
+      "imageSourceUrl": "https://commons.wikimedia.org/wiki/File:KLM_Boeing_737-800_PH-BCA_landing_at_EHAM_2.jpg",
+      "photoKind": "Type portrait",
+      "facts": [
+        {
+          "text": "Manufacturer-published type range: up to 2,800 nautical miles (5,190 km). This is not fuel remaining or this aircraft’s remaining range.",
+          "sourceUrl": "https://www.boeing.com/Commercial/737ng"
+        },
+        {
+          "text": "160–180 typical two-class; up to 189 in the cited manufacturer configuration. The actual airline layout and occupied seats are unknown.",
+          "sourceUrl": "https://www.boeing.com/Commercial/737ng"
+        },
+        {
+          "text": "Published dimensions: 39.5 m long, with a 35.8 m wingspan.",
+          "sourceUrl": "https://www.boeing.com/Commercial/737ng"
+        },
+        {
+          "text": "The 737-800 belongs to Boeing’s Next Generation family. It is a different model from the 737 MAX 8.",
+          "sourceUrl": "https://www.boeing.com/Commercial/737ng"
+        }
+      ],
+      "route": {
+        "origin": null,
+        "destination": null,
+        "verified": false
+      },
+      "azimuth": 315,
+      "elevation": 42,
+      "positionKind": "SAMPLE",
+      "source": "Type study"
+    },
+    {
+      "id": "reference-storm",
+      "type": "weather",
+      "title": "The shape of a storm",
+      "subtitle": "REFERENCE STUDY · Historical Nantucket photograph",
+      "image": "assets/approaching-storm.jpg",
+      "imageCredit": "Henry P. Gray · CC BY-SA 3.0",
+      "imageSourceUrl": "https://commons.wikimedia.org/wiki/File:Storm%27s_approaching_-_panoramio.jpg",
+      "photoKind": "Reference photograph",
+      "facts": [
+        {
+          "text": "A historical approaching-storm photograph from Nantucket, credited to Henry P. Gray.",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Storm%27s_approaching_-_panoramio.jpg"
+        },
+        {
+          "text": "This reference photograph does not show current weather at home or predict when rain will arrive.",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Storm%27s_approaching_-_panoramio.jpg"
+        }
+      ],
+      "route": {
+        "origin": null,
+        "destination": null,
+        "verified": false
+      },
+      "azimuth": null,
+      "elevation": null,
+      "source": "Reference image"
+    },
+    {
+      "id": "reference-night",
+      "type": "sky",
+      "title": "Beyond the blue hour",
+      "subtitle": "REFERENCE STUDY · The Milky Way photographed from orbit",
+      "image": "assets/earth-milky-way.jpg",
+      "imageCredit": "NASA",
+      "imageSourceUrl": "https://www.nasa.gov/image-article/milky-way-pictured-above-earths-atmospheric-glow/",
+      "photoKind": "Reference photograph",
+      "facts": [
+        {
+          "text": "NASA’s historical photograph shows the Milky Way above Earth’s atmospheric glow, viewed from the International Space Station.",
+          "sourceUrl": "https://www.nasa.gov/image-article/milky-way-pictured-above-earths-atmospheric-glow/"
+        },
+        {
+          "text": "This is an orbital reference photograph, not a live view or a calculated sky view from home.",
+          "sourceUrl": "https://www.nasa.gov/image-article/milky-way-pictured-above-earths-atmospheric-glow/"
+        }
+      ],
+      "route": {
+        "origin": null,
+        "destination": null,
+        "verified": false
+      },
+      "azimuth": null,
+      "elevation": null,
+      "source": "Reference image"
+    }
+  ]
+}

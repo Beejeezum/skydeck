@@ -1,0 +1,10 @@
+# NASA story fact checks
+
+Verified 22 December 2026 against official primary pages. The JSON contains 17 short facts and nine structured statistics. All three stories remain historical science imagery. Image paths, URLs, credits and hashes were preserved.
+
+- **Cosmic Cliffs:** [NASA NIRCam asset](https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/) verifies the star, distance, span, formation-stage and observation-date fields; [NASA release](https://science.nasa.gov/missions/webb/nasas-webb-reveals-cosmic-cliffs-glittering-landscape-of-star-birth/) verifies peak height. Capture and release dates are now separate. “Hundreds” remains qualitative.
+- **Planet context:** [NASA exoplanet facts](https://science.nasa.gov/exoplanets/facts/) supports the separately scoped galaxy-wide statement. The dataset gives no image-specific planet count.
+- **Upward lightning:** [NASA’s event identification](https://science.nasa.gov/science-research/heliophysics/a-gigantic-jet-caught-on-camera-a-spritacular-moment-for-nasa-astronaut-nicole-ayers/) supports the physics and sprite comparison. Heights describe the general phenomenon; they are not measurements of this photograph. [NASA ISS facts](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/) supplies orbital context.
+- **Solar flare:** [NASA event record](https://science.nasa.gov/svs/largest-flare-yet-from-solar-cycle-25/) verifies classification and timing. [NASA wavelength explainer](https://science.nasa.gov/svs/sdo-wavelength-graphics/) identifies coronal loops; [NASA Sun facts](https://science.nasa.gov/sun/facts/) supplies general temperature, volume and rotation context. No event-specific energy or temperature was invented.
+
+Validation: JSON parsed; all story IDs unique; each story has 4–6 sourced facts; each fact is at most 42 words. Only Webb’s newly verified observation date changed; publication dates and the other observation dates remain intact. No frontend, backend or Raspberry Pi files were modified.

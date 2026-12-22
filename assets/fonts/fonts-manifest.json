@@ -1,0 +1,26 @@
+{
+  "fonts": [
+    {
+      "file": "barlow-condensed-600-latin.woff2",
+      "family": "Barlow Condensed",
+      "sourceURL": "https://fonts.gstatic.com/s/barlowcondensed/v13/HTxwL3I-JCGChYJ8VI-L6OO_au7B4873z3bWuYMBYro.woff2",
+      "distribution": "Official Google Fonts webfont distribution",
+      "bytes": 14844,
+      "sha256": "5bc49d41f32810a114765314392332ce2acae2276635eee265a50319a12c1b49",
+      "license": "SIL Open Font License 1.1",
+      "subset": "Latin",
+      "modified": false
+    },
+    {
+      "file": "ibm-plex-sans-latin-wght.woff2",
+      "family": "IBM Plex Sans",
+      "sourceURL": "https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1syxeKYbSB4Zh.woff2",
+      "distribution": "Official Google Fonts webfont distribution",
+      "bytes": 40240,
+      "sha256": "056e4e2459f57a0033c8c9c844ff19d6e42ac8602027803d4345823bcc939818",
+      "license": "SIL Open Font License 1.1",
+      "subset": "Latin",
+      "modified": false
+    }
+  ]
+}

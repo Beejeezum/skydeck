@@ -1,0 +1,103 @@
+{
+  "sourceRepository": "https://github.com/lucide-icons/lucide",
+  "licenseURL": "https://github.com/lucide-icons/lucide/blob/main/LICENSE",
+  "license": "ISC; additional MIT notice for listed Feather-derived icons (moon)",
+  "modified": false,
+  "icons": [
+    {
+      "name": "sun",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/sun.svg",
+      "modifiedDate": "2022-06-17T08:21:16Z",
+      "file": "sun.svg",
+      "bytes": 485,
+      "sha256": "a3955c8b0425fcc5c9ba12d2bdd77fe53b2cd5dd05e7742a56f342e996fb2ef8"
+    },
+    {
+      "name": "moon",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/moon.svg",
+      "modifiedDate": "2025-07-29T18:50:39Z",
+      "file": "moon.svg",
+      "bytes": 334,
+      "sha256": "205b959e940d5841f0ce1d09c933153da9d9c94130a54d5cc0c68c2af1d403da"
+    },
+    {
+      "name": "cloud",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/cloud.svg",
+      "modifiedDate": "2026-12-01T19:50:49Z",
+      "file": "cloud.svg",
+      "bytes": 274,
+      "sha256": "dbc7ed03240659b66d88b7a54c46bca564f432b165c91f934adfdd0b3a9eef11"
+    },
+    {
+      "name": "cloud-sun",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/cloud-sun.svg",
+      "modifiedDate": "2026-12-01T19:50:49Z",
+      "file": "cloud-sun.svg",
+      "bytes": 436,
+      "sha256": "8412d8ad76b5cbe125fba208c87d97b5d7b05506514203f821819072dbc49062"
+    },
+    {
+      "name": "cloud-moon",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/cloud-moon.svg",
+      "modifiedDate": "2025-07-29T18:50:39Z",
+      "file": "cloud-moon.svg",
+      "bytes": 418,
+      "sha256": "8233994cbdc0b3dfb5d234be026d4d038c731a020da4b5a65851fde0e956ee6c"
+    },
+    {
+      "name": "cloud-rain",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/cloud-rain.svg",
+      "modifiedDate": "2022-06-17T08:21:16Z",
+      "file": "cloud-rain.svg",
+      "bytes": 351,
+      "sha256": "4230ba9d28d0a02c088ec0b21079b63aed9f2b7ee8493588adf34ee144bc307b"
+    },
+    {
+      "name": "cloud-drizzle",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/cloud-drizzle.svg",
+      "modifiedDate": "2022-06-17T08:21:16Z",
+      "file": "cloud-drizzle.svg",
+      "bytes": 422,
+      "sha256": "1d19c1c62d82734241a9d8d5b3585a2c93ff70cb9d8cf47127cb1a18aa6c54b4"
+    },
+    {
+      "name": "cloud-lightning",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/cloud-lightning.svg",
+      "modifiedDate": "2022-06-17T08:21:16Z",
+      "file": "cloud-lightning.svg",
+      "bytes": 312,
+      "sha256": "9966e87d16d255878fd34efa1174cf1756fb5755c1f63e7ff1df4db5d2fefc36"
+    },
+    {
+      "name": "cloud-snow",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/cloud-snow.svg",
+      "modifiedDate": "2022-06-17T08:21:16Z",
+      "file": "cloud-snow.svg",
+      "bytes": 434,
+      "sha256": "cdbb307c38c6f6781dd8169bc92c28cae16b4fb77d6c5d88898dd92698ad2dbc"
+    },
+    {
+      "name": "cloud-fog",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/cloud-fog.svg",
+      "modifiedDate": "2022-06-17T08:21:16Z",
+      "file": "cloud-fog.svg",
+      "bytes": 328,
+      "sha256": "68a247163f7501be38045284660b2c19b957e197d510e8169313075309da879a"
+    },
+    {
+      "name": "wind",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/wind.svg",
+      "modifiedDate": "2024-11-08T08:53:10Z",
+      "file": "wind.svg",
+      "bytes": 336,
+      "sha256": "eb35f6f00125b779a993c21ee761432faf8fc3210272c94448f63e2196d419b7"
+    },
+    {
+      "name": "plane",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/plane.svg",
+      "file": "plane.svg",
+      "bytes": 420,
+      "sha256": "a9cf52aebebc835b911e5b28f8dc6eb6248165c6cc1242acdc3546b1d5be9ca7"
+    }
+  ]
+}

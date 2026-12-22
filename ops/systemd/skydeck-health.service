@@ -1,0 +1,15 @@
+[Unit]
+Description=Check Sky Deck release identity and source freshness
+After=skydeck-companion.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/skydeck/runtime.env
+ExecStart=/usr/bin/python3 ${SKY_DECK_ROOT}/current/app/ops/skydeck_ops.py check --data
+UMask=0077
+NoNewPrivileges=yes
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=skydeck-health
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=30

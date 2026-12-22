@@ -1,0 +1,39 @@
+{
+  "scope": "Two licensed family-reference portraits. Not live aircraft photographs.",
+  "assets": [
+    {
+      "file": "cessna-172-reference.jpg",
+      "icaoFamily": "C172",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Cessna_172_on_ground.jpg",
+      "downloadURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Cessna_172_on_ground.jpg/1920px-Cessna_172_on_ground.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "originalURL": "https://upload.wikimedia.org/wikipedia/commons/8/80/Cessna_172_on_ground.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "credit": "Seaotter7778",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0",
+      "description": "A typical light aircraft: the Cessna 172. Photographed taxiing at Camarillo Airport (KCMA), California. Aircraft is a 1974 Cessna 172M Skyhawk, registration N21804, powered by a Lycoming O-320 engine.",
+      "width": 1920,
+      "height": 1079,
+      "bytes": 439612,
+      "sha256": "fb52a85f454c392c5f3f0531e48625a441caa4760da939de223429e08cccccae",
+      "modifications": "Provider-generated 1920px variant, downloaded unchanged; no local image editing.",
+      "typeAccuracy": "Representative family portrait, not the observed airframe or an exact variant match."
+    },
+    {
+      "file": "piper-pa28-reference.jpg",
+      "icaoFamily": "P28A",
+      "sourceURL": "https://commons.wikimedia.org/wiki/File:Piper_PA-28-181_Archer_II_(D-EOCM)_02.jpg",
+      "downloadURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Piper_PA-28-181_Archer_II_%28D-EOCM%29_02.jpg/1920px-Piper_PA-28-181_Archer_II_%28D-EOCM%29_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "originalURL": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Piper_PA-28-181_Archer_II_%28D-EOCM%29_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "credit": "Huhu Uet",
+      "license": "CC BY 3.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+      "description": "Piper PA-28-181 Archer II (D-EOCM) at Uetersen airfield. Fixed-gear PA-28 family reference.",
+      "width": 1920,
+      "height": 1016,
+      "bytes": 359016,
+      "sha256": "009171742e1021c6328a67d313f1377edf3b17863cec01fd26fbe3044d3de7aa",
+      "modifications": "Provider-generated 1920px variant, downloaded unchanged; no local image editing.",
+      "typeAccuracy": "Representative fixed-gear PA-28 family portrait, not the observed airframe or an exact variant match."
+    }
+  ]
+}

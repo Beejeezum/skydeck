@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "method": "Built-in image_gen, background-extraction edit; transparent_background=true. A second targeted edit added transparent margins.",
+  "displayLabel": "Model reference",
+  "aircraft": {
+    "A320": {
+      "image": "assets/aircraft-cutouts/a320.png",
+      "credit": "Sebastian Koppehel · CC BY 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Airbus_A320-200_D-AIZH_at_HAM_2019-04-01.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "AI-assisted background removal and transparent framing using the built-in image_gen tool. No intentional change to aircraft geometry, livery, or text.",
+      "model": "Airbus A320-200",
+      "manufacturer": "Airbus",
+      "photoKind": "Model reference",
+      "sourceImage": "assets/airbus-a320-reference.jpg",
+      "sourceSha256": "b883b054fb29eb1e9b7e6c7b459b145668f45b88bcb962cc1849685a3275e290",
+      "sha256": "ee78b6587d5286cc4600184bd6d40c61e3c362c0fde61c0856299fd04c8ed3ae",
+      "bytes": 864200,
+      "width": 2172,
+      "height": 724,
+      "transparentBackground": true,
+      "visibleSubjectBoundingBox": [
+        105,
+        47,
+        2059,
+        689
+      ],
+      "accuracyNote": "Derived from the credited real type-reference photograph. A model reference, not a photograph of the tracked aircraft or proof of its operator/livery. Generative extraction is visually reviewed, not pixel-for-pixel certified.",
+      "visualReview": "Two-engine low-wing airliner with original wingtip form and landing gear retained."
+    },
+    "B738": {
+      "image": "assets/aircraft-cutouts/b738.png",
+      "credit": "Pasci23456 · CC0 1.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:KLM_Boeing_737-800_PH-BCA_landing_at_EHAM_2.jpg",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "changes": "AI-assisted background removal and transparent framing using the built-in image_gen tool. No intentional change to aircraft geometry, livery, or text.",
+      "model": "Boeing 737-800",
+      "manufacturer": "Boeing",
+      "photoKind": "Model reference",
+      "sourceImage": "assets/boeing-737-800-reference.jpg",
+      "sourceSha256": "778a520e0ad04fc72b8c98be51ae493a0d302d8b79a1c270eeef3e8965544428",
+      "sha256": "e271bc83f0dcfb0f4f01073ef19aee4cdf0a9c9bcea5f0585870977fbf5b8499",
+      "bytes": 840668,
+      "width": 2206,
+      "height": 713,
+      "transparentBackground": true,
+      "visibleSubjectBoundingBox": [
+        89,
+        62,
+        2067,
+        664
+      ],
+      "accuracyNote": "Derived from the credited real type-reference photograph. A model reference, not a photograph of the tracked aircraft or proof of its operator/livery. Generative extraction is visually reviewed, not pixel-for-pixel certified.",
+      "visualReview": "Two-engine low-wing airliner with original wingtip form and landing gear retained."
+    },
+    "C172": {
+      "image": "assets/aircraft-cutouts/c172.png",
+      "credit": "Seaotter7778 · CC BY 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cessna_172_on_ground.jpg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "AI-assisted background removal and transparent framing using the built-in image_gen tool. No intentional change to aircraft geometry, livery, or text.",
+      "model": "Cessna 172M / C172 family",
+      "manufacturer": "Cessna",
+      "photoKind": "Model reference",
+      "sourceImage": "assets/cessna-172-reference.jpg",
+      "sourceSha256": "fb52a85f454c392c5f3f0531e48625a441caa4760da939de223429e08cccccae",
+      "sha256": "dd63e93bb7e1dfebc1f0b0640e8a96c74be2ab8f8c88cd27a6e06d21455d0ad2",
+      "bytes": 919806,
+      "width": 2172,
+      "height": 724,
+      "transparentBackground": true,
+      "visibleSubjectBoundingBox": [
+        153,
+        49,
+        2001,
+        693
+      ],
+      "accuracyNote": "Derived from the credited real type-reference photograph. A model reference, not a photograph of the tracked aircraft or proof of its operator/livery. Generative extraction is visually reviewed, not pixel-for-pixel certified.",
+      "visualReview": "High-wing single-propeller aircraft with supporting strut, antennas, wheel fairings, and N21804 marking retained."
+    }
+  }
+}
