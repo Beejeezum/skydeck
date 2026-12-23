@@ -22,7 +22,7 @@ import urllib.parse
 import urllib.request
 
 from regional_map import ObservedTrails, RegionalMap, normalized_angle
-from spotting import (METAR_URL, METAR_LEGACY_URL, needs_weather, normalize_metar, select_spotting)
+from spotting import (METAR_URL, METAR_LEGACY_URL, needs_weather, normalize_metar, select_spotting, select_regional_traffic)
 
 MODULE_DIR = Path(__file__).resolve().parent
 PROJECT = MODULE_DIR.parents[2]
@@ -39,6 +39,19 @@ PROCESS_STARTED_MONOTONIC = time.monotonic()
 METRES_PER_FOOT = 0.3048
 METRES_PER_MILE = 1609.344
 KNOTS_TO_MPH = 1.150779448
+
+
+
+def merge_map_imagery(neighborhood, regional):
+    """Preserve each raster's own attribution while offering both map scales."""
+    fields = ('source', 'sourceUrl', 'credit', 'license', 'licenseUrl', 'termsUrl',
+              'imageryYear', 'isLive', 'captureDate', 'preparedAt', 'projection')
+    variants = {}
+    for info in (neighborhood, regional):
+        for name, variant in info.get('variants', {}).items():
+            variants[name] = {**{key: info[key] for key in fields if key in info}, **variant}
+    preferred = regional if 'regional' in variants else neighborhood
+    return {**preferred, 'variants': variants}
 
 
 def utc_iso(timestamp=None):
@@ -316,9 +329,10 @@ class DashboardService:
             altitude_field = 'alt_geom'
             if altitude is None:
                 altitude, altitude_field = finite_number(record.get('alt_baro')), 'alt_baro'
-            if altitude is None:
-                continue
-            azimuth, elevation, distance = look_direction(self.latitude, self.longitude, lat, lon, altitude * METRES_PER_FOOT)
+            altitude_known = altitude is not None
+            if not altitude_known:
+                altitude_field = 'unavailable'
+            azimuth, elevation, distance = look_direction(self.latitude, self.longitude, lat, lon, (altitude or 0) * METRES_PER_FOOT)
             if distance > 25 * 1.150779448:
                 continue
             code = str(record.get('t') or '').strip().upper()
@@ -348,9 +362,10 @@ class DashboardService:
             aircraft.update(id=hex_code or callsign or 'unidentified', hex=hex_code or None,
                 callsign=callsign, registration=registration,
                 icaoType=code or None, type='aircraft', title=aircraft['name'],
-                azimuth=round(azimuth, 2), elevation=round(elevation, 2), direction=compass_direction(azimuth),
-                roomDirection=room_direction(azimuth, elevation), roomRelativeAzimuth=round((azimuth - ROOM_HEADING_DEGREES) % 360, 2),
-                distanceMi=round(distance, 2), altitudeFt=round(altitude), altitudeSource=altitude_field,
+                azimuth=round(azimuth, 2), elevation=round(elevation, 2) if altitude_known else None, direction=compass_direction(azimuth),
+                roomDirection=room_direction(azimuth, elevation) if altitude_known else None, roomRelativeAzimuth=round((azimuth - ROOM_HEADING_DEGREES) % 360, 2),
+                distanceMi=round(distance, 2), groundDistanceNm=round(distance / 1.150779448, 6), altitudeFt=round(altitude) if altitude_known else None, altitudeSource=altitude_field,
+                airborneStatus='not-ground-reported' if not altitude_known else 'airborne',
                 altitudeBaroFt=round(reported_baro) if reported_baro is not None else None,
                 speedMph=round(speed * KNOTS_TO_MPH, 1) if speed is not None else None,
                 speedKind='Observed groundspeed', seenSeconds=round(age, 2),
@@ -501,8 +516,9 @@ class DashboardService:
                                       and now - 60 <= parse_timestamp(point['observedAt']) <= now + 5)]
         additionally_expired += sum(row['seenSeconds'] > 60 for row in aircraft)
         values['aircraft'] = [row for row in aircraft if row['seenSeconds'] <= 60]
-        map_data.update(view='spotting', imageryProjection='local-web-mercator-nm',
-                        spotting=select_spotting(values['aircraft'], observation, values['sky'], statuses['aircraft']))
+        map_data.update(view='regional-traffic', imageryProjection='local-web-mercator-nm',
+                        spotting=select_spotting(values['aircraft'], observation, values['sky'], statuses['aircraft']),
+                        traffic=select_regional_traffic(values['aircraft'], statuses['aircraft']))
         # Optional registry/callsign context never blocks or changes ADS-B age.
         try:
             if self.metadata_provider is None:
@@ -510,13 +526,14 @@ class DashboardService:
                 provider = enrich_aircraft
             else:
                 provider = self.metadata_provider
-            values['aircraft'], statuses['aircraftMetadata'] = provider(values['aircraft'], map_data['spotting']['ids'])
+            values['aircraft'], statuses['aircraftMetadata'] = provider(values['aircraft'], map_data['traffic']['tourIds'])
         except Exception as exc:
             statuses['aircraftMetadata'] = dict(status='unavailable', fetchedAt=None, error=safe_error(exc))
         try:
             if self.imagery_provider is None:
-                from neighborhood_imagery import build_imagery
-                imagery = build_imagery()
+                from neighborhood_imagery import build_imagery as neighborhood_imagery
+                from regional_imagery import build_imagery as regional_imagery
+                imagery = merge_map_imagery(neighborhood_imagery(), regional_imagery())
             else:
                 imagery = self.imagery_provider()
             map_data['imagery'] = imagery
@@ -625,7 +642,10 @@ class SkyDeckHandler(SimpleHTTPRequestHandler):
         elif path.startswith('/api/map/imagery/'):
             variant = path[len('/api/map/imagery/'):]
             try:
-                from neighborhood_imagery import get_imagery_path
+                if variant == 'regional':
+                    from regional_imagery import get_imagery_path
+                else:
+                    from neighborhood_imagery import get_imagery_path
                 image_file = get_imagery_path(variant)
                 if image_file is None:
                     self.send_json({'error': 'Overhead image unavailable'}, 404)

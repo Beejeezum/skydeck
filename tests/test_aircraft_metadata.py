@@ -40,12 +40,41 @@ class AdapterTests(unittest.TestCase):
         for changes in ({'id':'DEMO-1'},{'callsign':'DEMO123'},{'isDemo':True},{'source':'Design sample'},{'seenSeconds':61}):
             row=dict(ROW,**changes);result,status=self.e.enrich([row],[row['id']]);self.assertNotIn('operator',result[0])
         self.mock.assert_not_called();self.assertFalse(self.e._pending)
-    def test_only_three_selected_candidates_and_six_requests(self):
+    def test_all_selected_rows_prioritize_callsigns_under_six_request_budget(self):
         rows=[dict(ROW,id=str(i),hex='ABC12'+str(i),callsign='EXM12'+str(i)) for i in range(5)]
         with patch.object(m,'request_json',return_value={'response':'unknown'}) as source:
             self.e.enrich(rows,[r['id'] for r in rows]);self.e._worker.join(2)
+            result,status=self.e.enrich(rows,[r['id'] for r in rows]);self.e._worker.join(2)
         self.assertEqual(source.call_count,6)
-        self.assertEqual(set(source.call_args_list[i].args[0][-1] for i in range(6)),{'0','1','2'})
+        self.assertTrue(all(call.args[0].startswith('callsign:') for call in source.call_args_list[:5]))
+        self.assertEqual(status['selectedCount'],5);self.assertIsNone(status['maxCandidates'])
+    def test_bounded_queue_progresses_across_all_commercial_rows(self):
+        rows=[dict(ROW,id=str(i),hex='%06X'%(0xABC100+i),callsign='EXM'+str(100+i),registration='G-KNOWN') for i in range(20)]
+        with patch.object(m,'request_json',return_value={'response':'unknown'}) as source:
+            for minute in range(4):
+                self.e.enrich(rows,[r['id'] for r in rows]);self.e._worker.join(2)
+                self.assertLessEqual(len(self.e._pending),m.MAX_PENDING)
+                self.assertLessEqual(source.call_count,(minute+1)*m.REQUESTS_PER_MINUTE)
+                self.clock[0]+=61
+        self.assertEqual(source.call_count,20)
+        self.assertEqual(len({call.args[0] for call in source.call_args_list}),20)
+        self.assertTrue(all(call.args[0].startswith('callsign:') for call in source.call_args_list))
+    def test_cached_metadata_attaches_beyond_first_three(self):
+        rows=[]
+        for i in range(12):
+            callsign='EXM'+str(200+i);row=dict(ROW,id=str(i),callsign=callsign,registration='G-KNOWN')
+            payload={'response':{'flightroute':dict(CALL['response']['flightroute'],callsign=callsign,callsign_icao=callsign)}}
+            self.e._routes['callsign:'+callsign]=dict(value=m.normalize('callsign:'+callsign,payload,m.iso(NOW)),lookedUpAt=m.iso(NOW),attemptedAt=m.iso(NOW),error=False)
+            rows.append(row)
+        result,status=self.e.enrich(rows,[r['id'] for r in rows])
+        self.assertEqual(status['selectedCount'],12);self.assertTrue(all('operator' in r and r['route']['quality']=='published-callsign-route' for r in result))
+        self.mock.assert_not_called()
+    def test_departed_aircraft_are_removed_from_pending_queue(self):
+        self.e._requests.extend([NOW]*m.REQUESTS_PER_MINUTE);self.e._pending={'callsign:EXM999':True}
+        self.e.enrich([ROW],[ROW['id']]);self.e._worker.join(2)
+        self.assertNotIn('callsign:EXM999',self.e._pending)
+        self.e.enrich([],[]);self.e._worker.join(2)
+        self.assertFalse(self.e._pending);self.mock.assert_not_called()
     def test_unselected_rows_never_query(self):
         result,status=self.e.enrich([ROW],[]);self.mock.assert_not_called();self.assertEqual(result,[ROW])
     def test_background_is_nonblocking(self):

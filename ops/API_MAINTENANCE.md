@@ -49,7 +49,7 @@ It uses official ISS CSV, reuses its own cache for at least two hours, and pause
 3. Add the changed response as a sanitized public fixture, adjust the adapter, and run portable runtime/frontend/ops tests. Preserve timestamps, nullable fields, attribution and stale/offline handling.
 4. Build a new explicit version; stage and validate it before activation. A successful process check alone does not establish source correctness. Preserve the prior release/environment for rollback.
 
-The local workflow file may be prepared for scheduled checks, but a local repository without a connected remote/runner is not active CI. A future nightly provider job must keep these generic inputs, respect provider policies and bounded requests, and report failures for review. It should not auto-merge code or deploy a guessed API fix.
+A GitHub repository has been created for this migration. Scheduled checks become active only when the workflow is pushed and GitHub Actions is enabled; a configured remote URL alone does not run checks. A future nightly provider job must keep these generic inputs, respect provider policies and bounded requests, and report failures for review. It should not auto-merge code or deploy a guessed API fix.
 
 ## Verification performed here
 

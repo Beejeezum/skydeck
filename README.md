@@ -8,4 +8,6 @@ Open [the local app](http://127.0.0.1:8765/sky-deck-demo.html), or [the sample-p
 
 Aircraft source caching is 15 seconds, cloud-image and NASA discovery checks are hourly, and NWS hourly forecasts use a 15-minute cache. Cloud observation times stay separate from download times. Failed refreshes retain cached imagery with explicit freshness status. [Cloud details](runtime/CLOUD_IMAGERY.md) and [image/media credits](assets/CREDITS.md) document provenance.
 
-Precise home configuration, logs, orbital files and device caches remain outside this source tree. Source control and release tooling are local; no remote repository, scheduled deployment, Pi service or paid account has been configured.
+The [Beejeezum/skydeck GitHub repository](https://github.com/Beejeezum/skydeck) was initialized empty for the source migration. Precise home configuration, logs, orbital files and device caches stay outside the repository; the ignored `.env.local` points the launcher at existing external state and Python. No hosted deployment or Pi service has been configured.
+
+Netlify is not required for the local Mac/Pi app. Hosting a public page or a remote frontend/API later is optional; creating the GitHub repository does not deploy the current private local companion.

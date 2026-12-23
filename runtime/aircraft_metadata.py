@@ -1,4 +1,4 @@
-"""Nonblocking, bounded metadata for three selected aircraft, never DEMO rows.
+"""Nonblocking, bounded metadata for the displayed regional aircraft, never DEMO rows.
 
 Registry data has a small private disk cache. Individual documented callsign API
 responses live only in short-lived memory: no persisted/bundled route dataset.
@@ -19,6 +19,8 @@ TTL=7*86400
 ROUTE_TTL=900
 RETRY_SECONDS=600
 MAX_ENTRIES=256
+MAX_PENDING=12
+REQUESTS_PER_MINUTE=6
 MAX_JSON_BYTES=1024*1024
 REG_RE=re.compile(r'^[A-Z0-9][A-Z0-9-]{1,14}$')
 KEY_RE=re.compile(r'^(aircraft:[0-9A-F]{6}|callsign:[A-Z]{2,3}[0-9][A-Z0-9]{0,5})$')
@@ -96,8 +98,8 @@ def record_keys(row):
             if not 0<=float(row['seenSeconds'])<=60:return []
         except (ValueError,TypeError):return []
     keys=[];hex_code=str(row.get('hex') or '').upper();callsign=str(row.get('callsign') or '').strip().upper()
-    if re.fullmatch(r'[0-9A-F]{6}',hex_code):keys.append('aircraft:'+hex_code)
     if re.fullmatch(r'[A-Z]{2,3}[0-9][A-Z0-9]{0,5}',callsign):keys.append('callsign:'+callsign)
+    if re.fullmatch(r'[0-9A-F]{6}',hex_code):keys.append('aircraft:'+hex_code)
     return keys
 
 class AircraftMetadata:
@@ -142,7 +144,7 @@ class AircraftMetadata:
         while True:
             with self._lock:
                 while self._requests and self.clock()-self._requests[0]>=60:self._requests.popleft()
-                if not self._pending or len(self._requests)>=6:return
+                if not self._pending or len(self._requests)>=REQUESTS_PER_MINUTE:return
                 key=next(iter(self._pending));self._pending.pop(key);self._requests.append(self.clock())
                 old=copy.deepcopy(self._bucket(key).get(key,{}))
             now=iso(self.clock());error=False;value=old.get('value');looked=old.get('lookedUpAt')
@@ -160,18 +162,31 @@ class AircraftMetadata:
                 except (OSError,ValueError):pass
     def enrich(self,rows,selected_ids):
         result=copy.deepcopy(rows);by_id={str(r.get('id')):r for r in result}
-        selected=list(dict.fromkeys(str(i) for i in selected_ids))[:3]
+        selected=[identifier for identifier in dict.fromkeys(str(i) for i in selected_ids) if identifier in by_id]
         used=[];pending=False;stale=False
         with self._lock:
             # Discard expired route payloads, rather than retaining a route history.
             for entry in self._routes.values():
                 if self.clock()-(stamp(entry.get('lookedUpAt')) or 0)>=ROUTE_TTL:entry['value']=None
+            # Prioritize each live callsign before optional registry work.
+            # Reuse queued work for still-displayed planes, discard departed
+            # IDs, and never collect a region-wide route dataset on disk.
+            call_keys=[];registry_keys=[]
+            for identifier in selected:
+                row=by_id[identifier]
+                for key in record_keys(row):
+                    if not self._due(key):continue
+                    if key.startswith('callsign:'):call_keys.append(key)
+                    elif not row.get('registration') or not row.get('icaoType'):registry_keys.append(key)
+            desired=list(dict.fromkeys(call_keys+registry_keys));allowed=set(desired)
+            existing=[key for key in self._pending if key in allowed]
+            priority=list(dict.fromkeys(call_keys))[:3]
+            self._pending=dict.fromkeys(list(dict.fromkeys(priority+existing+desired))[:MAX_PENDING],True)
             for identifier in selected:
                 row=by_id.get(identifier)
                 if row is None:continue
                 keys=record_keys(row)
                 for key in keys:
-                    if self._due(key) and len(self._pending)<6:self._pending[key]=True
                     entry=self._bucket(key).get(key);value=copy.deepcopy(entry.get('value')) if entry else None
                     if not value:continue
                     age=max(0,self.clock()-(stamp(entry.get('lookedUpAt')) or 0))
@@ -192,7 +207,7 @@ class AircraftMetadata:
                 self._worker=threading.Thread(target=self._run,name='aircraft-metadata',daemon=True);self._worker.start()
             refreshing=bool(self._worker and self._worker.is_alive())
         looked=max((x for x in used if x),default=None)
-        return result,dict(status=('stale' if stale else 'current') if used else 'loading' if pending or refreshing else 'unavailable',source='adsbdb aircraft / published callsign context',sourceUrl=SOURCE,fetchedAt=looked,refreshing=refreshing,selectedCount=len(selected),maxCandidates=3,routeQuality='published-callsign-route',routeVerified=False,routeCache='15-minute in-memory only')
+        return result,dict(status=('stale' if stale else 'current') if used else 'loading' if pending or refreshing else 'unavailable',source='adsbdb aircraft / published callsign context',sourceUrl=SOURCE,fetchedAt=looked,refreshing=refreshing,selectedCount=len(selected),maxCandidates=None,pendingCount=len(self._pending),pendingLimit=MAX_PENDING,requestBudgetPerMinute=REQUESTS_PER_MINUTE,routeQuality='published-callsign-route',routeVerified=False,routeCache='15-minute in-memory only')
 
 _singleton=None
 _singleton_lock=threading.Lock()

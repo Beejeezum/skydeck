@@ -20,8 +20,9 @@ Prepared local tooling, not an installed Pi service. The current Pi runs Recalbo
 From the application folder containing `sky-deck-demo.html`:
 
 ```sh
-python3 ops/skydeck_ops.py build --source . --output ../../work/living-room-lab/releases --version 0.1.0
-python3 ops/skydeck_ops.py verify ../../work/living-room-lab/releases/sky-deck-0.1.0.tar.gz --sha256 "REPLACE_WITH_TRUSTED_SHA256"
+SKY_BUILD_DIR=/absolute/private/skydeck-releases
+python3 ops/skydeck_ops.py build --source . --output "$SKY_BUILD_DIR" --version 0.1.0
+python3 ops/skydeck_ops.py verify "$SKY_BUILD_DIR/sky-deck-0.1.0.tar.gz" --sha256 "REPLACE_WITH_TRUSTED_SHA256"
 python3 -m unittest discover -s ops -p 'test_*.py'
 ```
 

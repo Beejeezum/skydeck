@@ -1,4 +1,4 @@
-"""Small, conservative aircraft shortlist for someone looking outside.
+"""Regional reported traffic plus an optional close viewing shortlist.
 
 This is an entertainment viewing heuristic, not a visibility guarantee. Nearby
 station observations screen obvious cloud/visibility mismatches; geometry never
@@ -181,3 +181,69 @@ def select_spotting(aircraft, weather=None, sky=None, aircraft_status=None):
                 candidateCount=len(candidates), excludedCounts=dict(exclusions), light=light,
                 weather=weather, visibilityClaim='Worth looking for, not guaranteed visible.',
                 ranking='Higher elevation and closer distance, with a size bonus only for known type dimensions.')
+
+
+REGIONAL_RANGE_NM = 25.0
+REGIONAL_FRESH_SECONDS = 30.0
+REGIONAL_RETAIN_SECONDS = 60.0
+
+
+def select_regional_traffic(aircraft, aircraft_status=None):
+    """All fresh regional positions; viewing/weather heuristics never gate map IDs.
+
+    The complete tour contains every map ID exactly once. Ranking sets the first
+    choice only; clients can keep their selected ID and cycle the whole queue.
+    Delayed positions remain separately identified, never promoted to fresh.
+    """
+    current, delayed, exclusions, seen = [], [], Counter(), set()
+    for row in aircraft:
+        row.update(trafficEligible=False, trafficRank=None)
+        identifier = str(row.get('id') or '')
+        age, distance = number(row.get('seenSeconds')), number(row.get('distanceMi'))
+        distance_nm = number(row.get('groundDistanceNm'))
+        if distance_nm is None and distance is not None: distance_nm = distance * SM_TO_NM
+        pair = ((number(row.get('rasterEastNm')), number(row.get('rasterNorthNm')))
+                if row.get('rasterEastNm') is not None and row.get('rasterNorthNm') is not None
+                else (number(row.get('eastNm')), number(row.get('northNm'))))
+        ground = (row.get('isGround') is True or row.get('ground') is True
+                  or any(str(row.get(k) or '').lower() == 'ground' for k in ('altitudeFt', 'alt_baro', 'alt_geom', 'airborneStatus')))
+        labels = (str(row.get('source') or '') + ' ' + str(row.get('positionKind') or '')).lower().split()
+        demo = (row.get('isDemo') or row.get('demo') or row.get('isSample') or row.get('sample')
+                or identifier.upper().startswith(('DEMO', 'SAMPLE', 'FIXTURE'))
+                or any(word.startswith(('demo', 'sample', 'fixture', 'simulat', 'synthetic')) for word in labels))
+        reason = None
+        if demo: reason = 'not-live-record'
+        elif ground: reason = 'ground'
+        elif not identifier or identifier in seen: reason = 'missing-or-duplicate-id'
+        elif any(value is None for value in pair) or age is None or distance_nm is None: reason = 'missing-position'
+        elif age < 0: reason = 'invalid-position-age'
+        elif age > REGIONAL_RETAIN_SECONDS: reason = 'position-expired'
+        elif distance_nm < 0 or distance_nm > REGIONAL_RANGE_NM + 1e-6: reason = 'outside-provider-region'
+        if reason:
+            row['trafficExclusionReason'] = reason
+            exclusions[reason] += 1
+            continue
+        seen.add(identifier)
+        row['regionalDistanceNm'] = round(distance_nm, 3)
+        if age > REGIONAL_FRESH_SECONDS:
+            row.update(trafficAgeClass='delayed', trafficExclusionReason='position-delayed')
+            delayed.append(row)
+            continue
+        elevation = number(row.get('elevation'))
+        # Unknown/low elevation affects ordering, never inclusion or visibility.
+        score = 30.0 / (1.0 + distance_nm) + max(0, elevation or 0) / 5.0
+        row.update(trafficEligible=True, trafficAgeClass='current', trafficExclusionReason=None,
+                   trafficScore=round(score, 4), trafficAltitudeKnown=number(row.get('altitudeFt')) is not None)
+        current.append(row)
+    current.sort(key=lambda row: (row['regionalDistanceNm'], str(row['id'])))
+    tour = sorted(current, key=lambda row: (-row['trafficScore'], row['regionalDistanceNm'], str(row['id'])))
+    for index, row in enumerate(tour): row['trafficRank'] = index
+    ids, tour_ids = [row['id'] for row in current], [row['id'] for row in tour]
+    unavailable = (aircraft_status or {}).get('status') == 'unavailable'
+    return dict(ids=ids, tourIds=tour_ids, heroId=tour_ids[0] if tour_ids else None,
+                status='current' if ids else 'unavailable' if unavailable else 'quiet',
+                rangeNm=REGIONAL_RANGE_NM, maxAgeSeconds=REGIONAL_FRESH_SECONDS,
+                retainedThroughSeconds=REGIONAL_RETAIN_SECONDS,
+                delayedIds=[row['id'] for row in delayed], count=len(ids), excludedCounts=dict(exclusions),
+                ranking='All fresh regional IDs; nearer and higher aircraft rank first; no tour truncation.',
+                visibilityClaim='Reported regional traffic; visibility from home is not assessed.')

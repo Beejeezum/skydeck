@@ -26,3 +26,6 @@ release-builds/
 /*.png
 /*.jpg
 /home-data-check.json
+
+regional-imagery/
+aircraft-metadata/

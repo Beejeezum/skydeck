@@ -30,10 +30,24 @@ NASA discovery also checks hourly, adding up to four new images and keeping at m
 
 ## Run and maintain
 
-Double-click **Start Sky Deck.command**, leave its Terminal window open, and open the local link. Control-C stops it. The launcher uses the existing private Python environment and state under `work/living-room-lab`; it does not install a background service.
+Double-click **Start Sky Deck.command**, leave its Terminal window open, and open the local link. Control-C stops it. The launcher uses an existing Python environment and external private state; it does not install software or a background service.
 
-Source is now in a local Git repository. Private home settings, downloaded neighborhood imagery, provider caches, logs and review screenshots stay outside source control. No remote repository or Pi deployment channel is connected. The loopback server binds only to `127.0.0.1` and does not serve dotfiles or directory listings.
+After moving/cloning the source, create an ignored `.env.local` beside the launcher:
 
-[Operations](ops/README.md) contains versioned release, health-check, activation and rollback tooling plus service examples for a future supported Pi runtime. The workflow in `.github/workflows/checks.yml` is prepared but inactive until a remote repository is connected. API contract checks detect provider changes; they do not automatically rewrite adapters or upgrade the OS.
+```dotenv
+SKY_DECK_STATE_DIR="/absolute/path/to/private/skydeck-state"
+SKY_DECK_PYTHON="/absolute/path/to/existing/venv/bin/python"
+SKY_DECK_PORT=8765
+```
+
+Keep home settings and downloaded caches outside the repository. The launcher accepts only those three `KEY=value` settings, with optional matching whole-value quotes. Values are literal: use absolute paths; variable/tilde expansion and inline-comment parsing are not performed. Existing environment values take precedence. Static files always come from the launcher's own app directory. `.env.local` is already ignored by Git and must remain private.
+
+The old Codex layout still works without this file when its existing `work/living-room-lab` directory and `.venv/bin/python` exist. A new clone does not guess that private location or create a replacement environment. It stops with setup instructions until its paths are configured.
+
+The [Beejeezum/skydeck GitHub repository](https://github.com/Beejeezum/skydeck) was created empty for this source migration. Private home settings, downloaded imagery, provider caches, logs and review captures remain outside source control. Creating a repository does not deploy a website or update the Pi. The loopback server binds only to `127.0.0.1` and does not serve dotfiles or directory listings.
+
+[Operations](ops/README.md) contains versioned release, health-check, activation and rollback tooling plus service examples for a future supported Pi runtime. The workflow in `.github/workflows/checks.yml` can run after its code is pushed and GitHub Actions is enabled; a remote URL alone does not run it. API contract checks detect provider changes; they do not automatically rewrite adapters or upgrade the OS.
+
+**Netlify is optional.** Local Mac/Pi operation uses the local Python companion and needs no hosting account. A static Netlify upload alone would not supply the current private data/image API. Public hosting or a remote API would be a separate deployment decision; neither is configured here.
 
 [Tests](tests/README.md) and [the validation record](preview-validation.json) document current desktop checks. Actual Buffalo input and final Pi/TV launch, playback and arcade return remain deployment acceptance work. The existing Pi installation has not been changed for Sky Deck.
