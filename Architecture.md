@@ -1,6 +1,6 @@
 # Where Sky Deck lives
 
-Sky Deck has a browser interface and Python companion, currently running on the Mac. Source and public assets are in local Git. Precise home configuration and changing caches live outside the source tree. The GitHub repository [Beejeezum/skydeck](https://github.com/Beejeezum/skydeck) was created empty for source migration; no hosted deployment, Pi channel or paid service is configured.
+Sky Deck has a browser interface and Python companion, currently running on the Mac. Source and public assets are in local Git. Precise home configuration and changing caches live outside the source tree. The GitHub repository [Beejeezum/skydeck](https://github.com/Beejeezum/skydeck) holds the source checkout; no hosted deployment, Pi channel or paid service is configured.
 
 ```mermaid
 flowchart LR
@@ -21,7 +21,7 @@ flowchart LR
 | `assets/weather-mood.js` | One local video player, weather matching, soft/muted/off settings and quiet fallback. |
 | `runtime/companion.py` | Loopback HTTP server, source isolation, caching, privacy and dashboard/health/image routes. |
 | `runtime/spotting.py`, `regional_map.py` | Candidate screening, look directions and relative image coordinates. |
-| `runtime/neighborhood_imagery.py` | Private NAIP overhead-image preparation and proxy. |
+| `runtime/neighborhood_imagery.py`, `regional_imagery.py` | Private neighborhood NAIP and wider satellite mosaic caches, georeferencing and image proxies. |
 | `runtime/aircraft_metadata.py` | Bounded registration/model lookup and short-lived published callsign context for selected aircraft. |
 | `runtime/cloud_imagery.py` | Hourly NOAA still discovery, observation times and bounded last-good cache. |
 | `runtime/nasa_discovery.py`, `sky_engine.py` | Changing NASA discoveries and local astronomy. |
@@ -29,9 +29,11 @@ flowchart LR
 
 The browser is served at `http://127.0.0.1:8765/sky-deck-demo.html`. Orientation and ambience preferences use local storage. The launcher selects external private state via environment or ignored `.env.local` settings; the previous Codex `work/living-room-lab` remains a supported existing location. Data and media caches are not copied into a clone; the packaged source excludes home coordinates, logs, raw provider responses and location-bearing review captures.
 
-Aircraft reports use a 15-second cache. The visible shortlist contains at most three fresh, nearby, high-angle aircraft. KBCT screening uses reported ceiling and visibility when available; it does not model buildings, trees or small cloud gaps. Aircraft highlights last 18 seconds; other Auto scenes last about 45 seconds. Empty aircraft scenes are skipped in Auto.
+Aircraft reports use a 15-second cache. Regional membership includes every fresh airborne report within 25 NM; low elevation and the optional close-view weather heuristic do not remove it. The API supplies a complete tour order. Reports age independently and disappear from the map at 30 seconds; retained delayed records never enter the fresh set. Aircraft highlights last 18 seconds across data refreshes; other Auto scenes last about 45 seconds.
 
-The north-up imagery uses a home-centered scaled Web Mercator projection. The featured-aircraft map reserves space for its lower information band, with a 1.25NM half-height; the empty full-screen neighborhood view uses a 1.6NM half-height. Near ±3NM imagery is preferred, with ±6NM available for coverage. These are cached aerial photographs, not live images.
+The north-up map and aircraft positions use matching, home-relative scaled Web Mercator coordinates. A stable regional camera has at least a 32 NM half-height and reserves space for the information band. The EOxCloudless 2025 reference mosaic covers land and ocean; NASA Blue Marble is a fallback. Source, year, credit and license remain attached to each raster. Near ±3 NM and wide ±6 NM NAIP variants remain for the explicit design demo. These are reference images, not live photographs. [Imagery provenance](runtime/REGIONAL_IMAGERY.md).
+
+Optional callsign metadata is bounded to six requests per minute with at most twelve pending lookups. Airline and registration context can appear on the main card. Published callsign routes are memory-only references, can describe old services, and appear only in Details. No current-trip route provider has been configured.
 
 NWS hourly forecasts cache for 15 minutes. NOAA cloud stills and NASA discovery check hourly, in background workers, with bounded caches and separate observation/retrieval times. The browser replaces the saved cloud loop when a current still is available. NASA keeps up to 20 active images; source quality determines which new scenes can be admitted. Licensed local films add weather mood without third-party requests during playback.
 

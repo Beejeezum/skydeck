@@ -106,7 +106,7 @@ class AircraftMetadata:
     def __init__(self,state_dir=None,clock=time.time):
         self.root=(Path(state_dir) if state_dir is not None else STATE)/'aircraft-metadata'
         self.path=self.root/'cache.json';self.clock=clock
-        self._lock=threading.RLock();self._worker=None;self._pending={};self._entries={};self._routes={};self._requests=deque()
+        self._lock=threading.RLock();self._worker=None;self._pending={};self._inflight=set();self._entries={};self._routes={};self._requests=deque()
         self._load()
     def _load(self):
         try:
@@ -145,7 +145,9 @@ class AircraftMetadata:
             with self._lock:
                 while self._requests and self.clock()-self._requests[0]>=60:self._requests.popleft()
                 if not self._pending or len(self._requests)>=REQUESTS_PER_MINUTE:return
-                key=next(iter(self._pending));self._pending.pop(key);self._requests.append(self.clock())
+                key=next(iter(self._pending));self._pending.pop(key)
+                if key in self._inflight or not self._due(key):continue
+                self._inflight.add(key);self._requests.append(self.clock())
                 old=copy.deepcopy(self._bucket(key).get(key,{}))
             now=iso(self.clock());error=False;value=old.get('value');looked=old.get('lookedUpAt')
             try:value=normalize(key,request_json(key),now);looked=now
@@ -155,6 +157,7 @@ class AircraftMetadata:
             except Exception:error=True
             with self._lock:
                 self._bucket(key)[key]=dict(value=value,attemptedAt=now,lookedUpAt=looked,error=error)
+                self._inflight.discard(key)
                 self._routes={k:v for k,v in list(self._routes.items())[-MAX_ENTRIES:] if self.clock()-(stamp(v.get('attemptedAt')) or 0)<=2*ROUTE_TTL}
             # Route responses are intentionally never passed to persistence.
             if key.startswith('aircraft:'):
@@ -175,7 +178,7 @@ class AircraftMetadata:
             for identifier in selected:
                 row=by_id[identifier]
                 for key in record_keys(row):
-                    if not self._due(key):continue
+                    if key in self._inflight or not self._due(key):continue
                     if key.startswith('callsign:'):call_keys.append(key)
                     elif not row.get('registration') or not row.get('icaoType'):registry_keys.append(key)
             desired=list(dict.fromkeys(call_keys+registry_keys));allowed=set(desired)

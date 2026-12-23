@@ -83,6 +83,36 @@ class AdapterTests(unittest.TestCase):
         with patch.object(m,'request_json',side_effect=slow):
             begin=time.perf_counter();self.e.enrich([ROW],[ROW['id']]);self.assertLess(time.perf_counter()-begin,.15)
             self.assertTrue(started.wait(.5));release.set();self.e._worker.join(2)
+    def test_repeated_dashboard_reads_do_not_requeue_inflight_lookup(self):
+        for failed in (False, True):
+            with self.subTest(failed=failed):
+                engine=m.AircraftMetadata(Path(self.tmp.name)/str(failed),lambda:self.clock[0])
+                row=dict(ROW,registration='G-KNOWN')
+                started=threading.Event();release=threading.Event()
+                def slow(key):
+                    started.set();release.wait(2)
+                    if failed:raise OSError('offline')
+                    return CALL
+                with patch.object(m,'request_json',side_effect=slow) as source:
+                    engine.enrich([row],[row['id']])
+                    try:
+                        self.assertTrue(started.wait(.5))
+                        for _ in range(4):engine.enrich([row],[row['id']])
+                        self.assertNotIn('callsign:EXM123',engine._pending)
+                    finally:
+                        release.set();engine._worker.join(2)
+                    self.assertFalse(engine._worker.is_alive())
+                    engine.enrich([row],[row['id']])
+                    self.assertEqual(source.call_count,1)
+                self.assertFalse(engine._inflight)
+                self.assertEqual(len(engine._requests),1)
+    def test_already_refreshed_pending_key_does_not_consume_request_budget(self):
+        key='callsign:EXM123'
+        self.e._routes[key]=dict(value=m.normalize(key,CALL,m.iso(NOW)),lookedUpAt=m.iso(NOW),attemptedAt=m.iso(NOW),error=False)
+        self.e._pending[key]=True
+        self.e._run()
+        self.mock.assert_not_called()
+        self.assertFalse(self.e._pending);self.assertFalse(self.e._requests)
     def test_cached_lookup_preserves_position_age_and_input(self):
         result,status=self.seed();row=result[0]
         for key in ('id','hex','callsign','seenSeconds','observedAt','status','source','image','icaoType'):self.assertEqual(row[key],ROW[key])

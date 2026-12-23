@@ -194,11 +194,23 @@ def select_regional_traffic(aircraft, aircraft_status=None):
     The complete tour contains every map ID exactly once. Ranking sets the first
     choice only; clients can keep their selected ID and cycle the whole queue.
     Delayed positions remain separately identified, never promoted to fresh.
+    The freshest record for each repeated ID wins before eligibility checks.
     """
+    aircraft = list(aircraft)
     current, delayed, exclusions, seen = [], [], Counter(), set()
+    freshest = {}
     for row in aircraft:
         row.update(trafficEligible=False, trafficRank=None)
         identifier = str(row.get('id') or '')
+        age = number(row.get('seenSeconds'))
+        priority = age if age is not None and age >= 0 else math.inf
+        if identifier and (identifier not in freshest or priority < freshest[identifier][0]):
+            freshest[identifier] = (priority, row)
+    for row in aircraft:
+        identifier = str(row.get('id') or '')
+        if identifier in seen and freshest.get(identifier, (None, None))[1] is row:
+            exclusions['missing-or-duplicate-id'] += 1
+            continue
         age, distance = number(row.get('seenSeconds')), number(row.get('distanceMi'))
         distance_nm = number(row.get('groundDistanceNm'))
         if distance_nm is None and distance is not None: distance_nm = distance * SM_TO_NM
@@ -214,7 +226,7 @@ def select_regional_traffic(aircraft, aircraft_status=None):
         reason = None
         if demo: reason = 'not-live-record'
         elif ground: reason = 'ground'
-        elif not identifier or identifier in seen: reason = 'missing-or-duplicate-id'
+        elif not identifier or identifier in seen or freshest[identifier][1] is not row: reason = 'missing-or-duplicate-id'
         elif any(value is None for value in pair) or age is None or distance_nm is None: reason = 'missing-position'
         elif age < 0: reason = 'invalid-position-age'
         elif age > REGIONAL_RETAIN_SECONDS: reason = 'position-expired'

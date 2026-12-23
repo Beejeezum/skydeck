@@ -1,6 +1,6 @@
 # Sky Deck
 
-A local living-room observatory: nearby aircraft worth looking for, weather, regional cloud imagery, the night sky and changing NASA discoveries. The current working preview runs on the Mac; Pi deployment remains a separate acceptance step.
+A local living-room observatory: live regional aircraft, weather, regional cloud imagery, the night sky and changing NASA discoveries. The current working preview runs on the Mac; Pi deployment remains a separate acceptance step.
 
 Open [the local app](http://127.0.0.1:8765/sky-deck-demo.html), or [the sample-plane tour](http://127.0.0.1:8765/sky-deck-demo.html?demo=flights). The tour uses clearly labeled fictional positions and the same rendering and controller logic as live traffic.
 
@@ -8,6 +8,8 @@ Open [the local app](http://127.0.0.1:8765/sky-deck-demo.html), or [the sample-p
 
 Aircraft source caching is 15 seconds, cloud-image and NASA discovery checks are hourly, and NWS hourly forecasts use a 15-minute cache. Cloud observation times stay separate from download times. Failed refreshes retain cached imagery with explicit freshness status. [Cloud details](runtime/CLOUD_IMAGERY.md) and [image/media credits](assets/CREDITS.md) document provenance.
 
-The [Beejeezum/skydeck GitHub repository](https://github.com/Beejeezum/skydeck) was initialized empty for the source migration. Precise home configuration, logs, orbital files and device caches stay outside the repository; the ignored `.env.local` points the launcher at existing external state and Python. No hosted deployment or Pi service has been configured.
+The [Beejeezum/skydeck GitHub repository](https://github.com/Beejeezum/skydeck) contains the app source; the working checkout is the `skydeck` repository. Precise home configuration, logs, orbital files and device caches stay outside the repository; the ignored `.env.local` points the launcher at existing external state and Python. No hosted deployment or Pi service has been configured.
 
 Netlify is not required for the local Mac/Pi app. Hosting a public page or a remote frontend/API later is optional; creating the GitHub repository does not deploy the current private local companion.
+
+Open [live Aircraft mode](http://127.0.0.1:8765/sky-deck-demo.html?view=aircraft) for every fresh airborne report within 25 NM, with one highlighted every 18 seconds. The regional satellite mosaic covers the Atlantic and Everglades. Airline names use sourced callsign metadata. Unconfirmed callsign reference routes stay in Details; the main display requires a confirmed current trip.

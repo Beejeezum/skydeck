@@ -1,10 +1,10 @@
 # Sky Deck — Mac preview
 
-Open [Sky Deck](http://127.0.0.1:8765/sky-deck-demo.html), or [the three-plane design demo](http://127.0.0.1:8765/sky-deck-demo.html?demo=flights). Sky Deck runs locally on this Mac. The demo uses labeled fictional positions, speeds, airlines and sample routes; it leaves the live feed unchanged.
+Open [Sky Deck](http://127.0.0.1:8765/sky-deck-demo.html), [live Aircraft mode](http://127.0.0.1:8765/sky-deck-demo.html?view=aircraft), or [the three-plane design demo](http://127.0.0.1:8765/sky-deck-demo.html?demo=flights). Sky Deck runs locally on this Mac. The demo uses labeled fictional positions, speeds, airlines and sample routes; it leaves the live feed unchanged.
 
-Aircraft highlights rotate every 18 seconds. A fixed heading tells you where to look relative to the north-facing TV. A solid lower band keeps the model reference, identity, available route, one fact and flight measurements readable. Model cutouts come from credited reference photographs. Live identity and published-route context use [sourced metadata](runtime/AIRCRAFT_METADATA.md); unsupported route guesses stay hidden. The map stays north-up and close to home; the camera reserves room for the information band.
+Aircraft highlights rotate every 18 seconds. A fixed heading tells you where to look relative to the north-facing TV. A solid lower band keeps the model reference, identity, available route, one fact and flight measurements readable. Model cutouts come from credited reference photographs. Live identity uses [sourced metadata](runtime/AIRCRAFT_METADATA.md). Unconfirmed callsign routes appear only in Details as reference information; the main display requires a confirmed current trip. The wider map stays north-up and reserves room for the information band.
 
-Live aircraft are shortlisted as **Worth looking for**: positions at most 30 seconds old, within 6 nautical miles and at least 15° above the horizon, capped at three. Nearby KBCT visibility/cloud observations screen candidates when available. Trees, roofs and local cloud gaps remain outside this heuristic. An empty Aircraft view stays quiet; Auto continues through other scenes.
+Live Aircraft mode shows **every fresh airborne report within 25 nautical miles**, including low-angle traffic over the ocean and Everglades. Positions expire from the map after 30 seconds; no sample planes fill gaps. One flight is highlighted at a time, and the full set participates in the tour. The optional close-view heuristic remains in the API but does not filter this regional map. An empty Aircraft view stays quiet; Auto continues through other scenes.
 
 ## Controls
 
@@ -44,7 +44,7 @@ Keep home settings and downloaded caches outside the repository. The launcher ac
 
 The old Codex layout still works without this file when its existing `work/living-room-lab` directory and `.venv/bin/python` exist. A new clone does not guess that private location or create a replacement environment. It stops with setup instructions until its paths are configured.
 
-The [Beejeezum/skydeck GitHub repository](https://github.com/Beejeezum/skydeck) was created empty for this source migration. Private home settings, downloaded imagery, provider caches, logs and review captures remain outside source control. Creating a repository does not deploy a website or update the Pi. The loopback server binds only to `127.0.0.1` and does not serve dotfiles or directory listings.
+The [Beejeezum/skydeck GitHub repository](https://github.com/Beejeezum/skydeck) holds the source for this app. Private home settings, downloaded imagery, provider caches, logs and review captures remain outside source control. Creating a repository does not deploy a website or update the Pi. The loopback server binds only to `127.0.0.1` and does not serve dotfiles or directory listings.
 
 [Operations](ops/README.md) contains versioned release, health-check, activation and rollback tooling plus service examples for a future supported Pi runtime. The workflow in `.github/workflows/checks.yml` can run after its code is pushed and GitHub Actions is enabled; a remote URL alone does not run it. API contract checks detect provider changes; they do not automatically rewrite adapters or upgrade the OS.
 

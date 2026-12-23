@@ -45,6 +45,30 @@ class RegionalTrafficTests(unittest.TestCase):
         rows[2]['groundDistanceNm']=float('nan');rows[2]['distanceMi']=None
         rows[3]['seenSeconds']=float('nan');rows[4].pop('eastNm')
         self.assertEqual(select_regional_traffic(rows)['ids'],['one'])
+    def test_freshest_duplicate_wins_independently_of_input_order(self):
+        for ages in ((35,2),(2,35),(5,2),(2,5)):
+            with self.subTest(ages=ages):
+                rows=[plane('same',nm=age/2,age=age) for age in ages]
+                result=select_regional_traffic(rows)
+                self.assertEqual(result['ids'],['same']);self.assertEqual(result['tourIds'],['same'])
+                self.assertEqual(result['delayedIds'],[])
+                chosen=[row for row in rows if row['trafficEligible']]
+                self.assertEqual(len(chosen),1);self.assertEqual(chosen[0]['seenSeconds'],2)
+                self.assertEqual(chosen[0]['regionalDistanceNm'],1)
+    def test_newer_ground_record_does_not_resurrect_older_airborne_duplicate(self):
+        rows=[plane('same',age=5),dict(plane('same',age=2),ground=True)]
+        result=select_regional_traffic(rows)
+        self.assertEqual(result['ids'],[]);self.assertEqual(result['delayedIds'],[])
+        self.assertFalse(any(row['trafficEligible'] for row in rows))
+    def test_freshest_duplicate_selection_accepts_iterator_input(self):
+        rows=(plane('same',age=age) for age in (35,2))
+        result=select_regional_traffic(rows)
+        self.assertEqual(result['ids'],['same']);self.assertEqual(result['delayedIds'],[])
+    def test_repeated_reference_does_not_clear_selected_record(self):
+        row=plane('same',age=2)
+        result=select_regional_traffic([row,row])
+        self.assertEqual(result['ids'],['same']);self.assertTrue(row['trafficEligible'])
+        self.assertIsNone(row['trafficExclusionReason'])
 
 class MapImageryMergeTests(unittest.TestCase):
     def test_independent_attribution_and_proxy_paths(self):
