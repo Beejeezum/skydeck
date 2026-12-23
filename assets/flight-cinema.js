@@ -144,6 +144,13 @@
     });
     parent.append(pair);parent.setAttribute('aria-label',(timing.isDemo?'Sample timeline. ':'')+timing.elapsedLabel+' '+timing.elapsedValue+(timing.elapsedQualifier?' estimated':'')+'. '+timing.remainingLabel+' '+timing.remainingValue+(timing.remainingQualifier==='sched.'?' scheduled':timing.remainingQualifier?' estimated':'')+'.');
   }
+  function renderTimingPair(parent,timing){
+    if(!parent)return false;
+    const key=timing?JSON.stringify([timing.elapsedLabel,timing.elapsedQualifier,timing.elapsedValue,timing.elapsedMs===null,timing.remainingLabel,timing.remainingQualifier,timing.remainingValue,timing.isDemo]):'';
+    if(parent.skyDeckTimingKey===key)return false;
+    parent.replaceChildren();if(timing)timingPair(parent,timing);else parent.setAttribute('aria-label','');
+    parent.skyDeckTimingKey=key;return true;
+  }
   function localTime(value,now) {
     const stamp=instant(value);
     if(stamp===null) return '';
@@ -278,5 +285,5 @@
     return {view,planeDurationMs:duration};
   }
 
-  window.SkyDeckFlightCinema=Object.freeze({update,timingFor,isDemoRecord,isDemoTrip:r=>!!demoTripFor(r)});
+  window.SkyDeckFlightCinema=Object.freeze({update,timingFor,renderTimingPair,isDemoRecord,isDemoTrip:r=>!!demoTripFor(r)});
 })(window,document);

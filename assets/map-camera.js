@@ -28,6 +28,13 @@ function projectPoint(x,y){
  var v=camera.zoom*(y-cy)+camera.panY,a=camera.tilt*Math.PI/180,w=1-Math.sin(a)*v/perspective();
  return w>.1?{x:cx+u/w,y:cy+Math.cos(a)*v/w}:null;
 }
+function unprojectPoint(x,y){
+ if(!frame||!finite(x)||!finite(y)||camera.zoom<=0)return null;
+ var cx=frame.width/2,cy=frame.height/2,a=camera.tilt*Math.PI/180,s=Math.sin(a),c=Math.cos(a),p=perspective(),dy=y-cy;
+ var denominator=c+dy*s/p;if(Math.abs(denominator)<.1)return null;
+ var v=dy/denominator,w=1-s*v/p,u=(x-cx)*w;
+ return {x:cx+(u-camera.panX)/camera.zoom,y:cy+(v-camera.panY)/camera.zoom};
+}
 function constrainCoverage(target,options){
  var b=options.coverage;
  if(!b||!finite(b.left)||!finite(b.right)||!finite(b.top)||!finite(b.bottom)||b.left>=b.right||b.top>=b.bottom)return target;
@@ -59,13 +66,13 @@ function targetFor(options){
  return constrainCoverage({zoom:zoom,tilt:tilt,panX:(x-cx)*w-zoom*(target.x-cx),panY:v-zoom*(target.y-cy)},options);
 }
 function distanceText(v){return v<10?v.toFixed(1):String(Math.round(v));}
-function renderHome(){
+function renderHome(overviewActive){
  var p=projectPoint(frame.home.x,frame.home.y);
  if(!p){if(!badge.hidden)badge.hidden=true;homeState=null;return;}
- if(badge.hidden)badge.hidden=false;
  var mx=Math.min(frame.width/2-12,Math.max(128,frame.width*.05)),my=Math.min(frame.height/2-12,Math.max(46,frame.height*.04));
  var bottom=Math.min(frame.height/2-12,Math.max(210,frame.height*.29)),maxY=frame.height-bottom;
  var inside=p.x>=mx&&p.x<=frame.width-mx&&p.y>=my&&p.y<=maxY;
+ var hidden=!!overviewActive&&!inside;if(badge.hidden!==hidden)badge.hidden=hidden;
  var onScreen=p.x>=0&&p.x<=frame.width&&p.y>=0&&p.y<=frame.height;
  var x=p.x,y=p.y,angle=0;
  if(!inside){
@@ -90,10 +97,14 @@ function render(){
  if(!frame||!stage)return;
  constrainCoverage(camera,frame);
  var transform=legacy()?'matrix('+[camera.zoom,0,0,camera.zoom,camera.panX,camera.panY].join(',')+')':'matrix3d('+matrix().map(function(v){return v.toFixed(10);}).join(',')+')';
- styleValue(stage,'transform',transform);renderHome();if(typeof frame.onFrame==='function')frame.onFrame(getState());
+ styleValue(stage,'transform',transform);
+ var overview=window.SkyDeckMapOverview,result=null;
+ if(overview&&typeof overview.update==='function')result=overview.update({host:parent.parentNode||parent,width:frame.width,height:frame.height,home:frame.home,focus:frame.focus,nmPerUnit:frame.nmPerUnit,zoom:camera.zoom,active:!!point(frame.focus)&&frame.mode!=='overview',overview:frame.overview,footprint:[unprojectPoint(0,0),unprojectPoint(frame.width,0),unprojectPoint(frame.width,frame.height),unprojectPoint(0,frame.height)],onActiveChange:function(value){if(frame&&badge)renderHome(value);}});
+ renderHome(!!(result&&result.active));if(typeof frame.onFrame==='function')frame.onFrame(getState());
 }
 function unmount(){
  stop();queued=null;
+ if(window.SkyDeckMapOverview&&window.SkyDeckMapOverview.destroy)window.SkyDeckMapOverview.destroy();
  if(parent)styleValue(parent,'opacity','1');
  if(stage&&stage.parentNode&&svg&&svg.parentNode===stage){stage.parentNode.insertBefore(svg,stage);stage.parentNode.removeChild(stage);}
  if(overlay&&overlay.parentNode)overlay.parentNode.removeChild(overlay);
@@ -172,5 +183,5 @@ function getState(){return {active:!!stage,key:lastKey,zoom:camera.zoom,panX:cam
 function reduceChanged(event){reduced=!!event.matches;if(reduced&&frame){stop();queued=null;if(parent)styleValue(parent,'opacity','1');copy(targetFor(frame));render();}}
 if(document.addEventListener)document.addEventListener('visibilitychange',syncPause);
 if(media&&media.addEventListener)media.addEventListener('change',reduceChanged);else if(media&&media.addListener)media.addListener(reduceChanged);
-window.SkyDeckMapCamera={update:update,projectPoint:projectPoint,markerTransform:markerTransform,setPaused:setPaused,cancel:cancel,getState:getState};
+window.SkyDeckMapCamera={update:update,projectPoint:projectPoint,unprojectPoint:unprojectPoint,markerTransform:markerTransform,setPaused:setPaused,cancel:cancel,getState:getState};
 })(window,document);

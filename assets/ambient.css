@@ -61,6 +61,16 @@ body:not([data-scene="aircraft"]) .demo-badge{display:none}
 .aerial-plane-label{font-size:28px;font-weight:600;stroke:#071317;stroke-width:1.5;fill:#fffdf5}
 .aerial-label-back{fill:rgba(6,17,22,.94);stroke:rgba(164,204,223,.25);stroke-width:1}
 .aerial-plane.selected .aerial-plane-model{filter:none;pointer-events:none}
+.flight-timing{max-width:620px;margin-top:10px}
+.flight-timing .fc-time-pair{display:flex;align-items:flex-end}
+.flight-timing .fc-time-pair .fc-time{display:block;flex:1;min-width:0}
+.flight-timing .fc-time-pair .fc-time+.fc-time{margin-left:32px}
+.flight-timing .fc-time-pair .fc-label{display:block;font-size:22px;line-height:1.25;margin:0 0 3px;white-space:nowrap}
+.flight-timing .fc-time-qualifier{font-size:16px;margin-left:7px}
+.flight-timing .fc-time-pair .fc-value{font-size:32px;line-height:1.15}
+.flight-timing .fc-time-pair .fc-time-unreported .fc-value{font-size:25px}
+.flight-timing .fc-timing-context{font-size:18px;margin:0 0 5px}
+@media(max-width:1400px){.flight-timing{max-width:560px}.flight-timing .fc-time-pair .fc-label{font-size:20px}.flight-timing .fc-time-pair .fc-value{font-size:29px}}
 body[data-scene="aircraft"] .reading-shade{background:linear-gradient(0deg,rgba(5,14,19,.98),rgba(5,14,19,.94) 20%,rgba(5,14,19,.72) 28%,transparent 39%)}
 body[data-scene="aircraft"] h1,body[data-scene="aircraft"] .flight-identity h2,body[data-scene="aircraft"] .flight-position,body[data-scene="aircraft"] .flight-timing{font-weight:600}
 

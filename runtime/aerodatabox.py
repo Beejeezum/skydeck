@@ -28,6 +28,7 @@ DAILY_LIMIT,MONTHLY_LIMIT,REQUESTS_PER_MINUTE=500,16000,6
 PACING_INTERVAL_SECONDS,PACING_BURST=180,3
 MAX_PENDING,MAX_CACHE,CACHE_SECONDS,ERROR_SECONDS=12,256,300,600
 MIN_SUCCESS_REFRESH_SECONDS=60
+FOCUS_LEASE_SECONDS=35
 MAX_RESPONSE=2*1024*1024
 ACTIVE_STATUSES=('EnRoute','Departed','Approaching')
 PAUSE_HTTP={401,402,403}
@@ -386,34 +387,45 @@ class AeroDataBox:
         self.zone=ZoneInfo(self.environ.get('SKY_DECK_TIME_ZONE','America/New_York'))
         self.ledger=UsageLedger(self.state,clock)
         self._lock=threading.RLock();self._worker=None;self._pending=OrderedDict();self._inflight=set()
-        self._cache=OrderedDict();self._wanted={};self._lookup_keys=set();self._tag=None;self._error=None;self._usage={};self._configured=False;self._defer_until=0
+        self._cache=OrderedDict();self._wanted={};self._lookup_keys=set();self._focus_until=0;self._tag=None;self._error=None;self._usage={};self._configured=False;self._defer_until=0
     def _credential(self):
         key=read_key(self.state,self.environ)
         tag=hashlib.sha256(key.encode()).hexdigest() if key else None
         with self._lock:
             if tag!=self._tag:
-                self._cache.clear();self._pending.clear();self._wanted.clear();self._lookup_keys.clear();self._error=None;self._defer_until=0;self._tag=tag
+                self._cache.clear();self._pending.clear();self._wanted.clear();self._lookup_keys.clear();self._focus_until=0;self._error=None;self._defer_until=0;self._tag=tag
             self._configured=bool(key)
         return key,tag
     def _due(self,key,now):
         entry=self._cache.get(key)
         return entry is None or now>=entry['nextAt']
+    def _expire_focus(self,now):
+        if now>=self._focus_until:
+            self._lookup_keys.clear()
+    def _may_lookup(self,key,now):
+        self._expire_focus(now)
+        row=self._wanted.get(key)
+        return key in self._lookup_keys and row is not None and candidate_key(row,now,self.zone)==key
     def _run(self):
         while True:
             with self._lock:
+                self._expire_focus(self.clock())
                 if not self._pending or self.clock()<self._defer_until:return
                 key=next(iter(self._pending));self._pending.pop(key)
                 row=self._wanted.get(key);now=self.clock()
-                if key in self._inflight or not self._due(key,now) or row is None or candidate_key(row,now,self.zone)!=key:continue
+                if key in self._inflight or not self._due(key,now) or not self._may_lookup(key,now):continue
                 self._inflight.add(key)
-            tag=None;result=None;error=None;usage=None;defer=0;attempted=False
+            tag=None;result=None;error=None;usage=None;defer=0;attempted=False;cancelled=False
             try:
                 secret=read_key(self.state,self.environ)
                 if not secret:raise Blocked('not-configured')
                 tag=hashlib.sha256(secret.encode()).hexdigest()
                 with self._lock:
                     if tag!=self._tag:raise Blocked('credential-changed')
+                    if not self._may_lookup(key,self.clock()):raise Blocked('focus-expired')
                 usage=self.ledger.reserve(tag)  # Durable reservation BEFORE any transport.
+                with self._lock:
+                    if not self._may_lookup(key,self.clock()):raise Blocked('focus-expired')
                 attempted=True
                 payload=self.fetcher(query_url(key[0],key[1]),secret)
                 now=self.clock()
@@ -430,12 +442,14 @@ class AeroDataBox:
                     defer=max(60,min(600,delay if delay is not None else 60));error='provider-rate-limited'
                 elif exc.code not in (204,404,451):error='upstream-unavailable'
             except Blocked as exc:
-                safe={'invalid-key','not-configured','credential-changed','invalid-usage-ledger','missing-usage-ledger','usage-ledger-busy','usage-budget-exhausted','request-rate-limited','usage-paced','authentication-or-billing-paused','invalid-request','unexpected-redirect','invalid-provider-response','unsafe-private-file','invalid-private-file'}
-                error=str(exc) if str(exc) in safe else 'upstream-unavailable'
-                if error=='request-rate-limited':defer=60
-                elif error=='usage-paced':defer=max(1,min(PACING_INTERVAL_SECONDS,(exc.retry_at or self.clock()+PACING_INTERVAL_SECONDS)-self.clock()))
-                elif error=='usage-ledger-busy':defer=5
-                elif not attempted:defer=ERROR_SECONDS
+                if str(exc)=='focus-expired':cancelled=True
+                else:
+                    safe={'invalid-key','not-configured','credential-changed','invalid-usage-ledger','missing-usage-ledger','usage-ledger-busy','usage-budget-exhausted','request-rate-limited','usage-paced','authentication-or-billing-paused','invalid-request','unexpected-redirect','invalid-provider-response','unsafe-private-file','invalid-private-file'}
+                    error=str(exc) if str(exc) in safe else 'upstream-unavailable'
+                    if error=='request-rate-limited':defer=60
+                    elif error=='usage-paced':defer=max(1,min(PACING_INTERVAL_SECONDS,(exc.retry_at or self.clock()+PACING_INTERVAL_SECONDS)-self.clock()))
+                    elif error=='usage-ledger-busy':defer=5
+                    elif not attempted:defer=ERROR_SECONDS
             except Exception:error='upstream-unavailable'
             finally:
                 with self._lock:
@@ -456,9 +470,9 @@ class AeroDataBox:
                         if error in ('request-rate-limited','usage-paced','usage-ledger-busy','provider-rate-limited'):
                             # A deferred lookup has not earned a negative cache entry.
                             # Keep it and the remaining FIFO ahead of newly arriving work.
-                            self._pending=OrderedDict.fromkeys(([key] if key in self._lookup_keys else [])+list(self._pending))
+                            self._pending=OrderedDict.fromkeys(([key] if self._may_lookup(key,now) else [])+list(self._pending))
                             while len(self._pending)>MAX_PENDING:self._pending.popitem(last=True)
-                        self._error=error
+                        if not cancelled:self._error=error
                         if usage:self._usage=usage
                         if error=='authentication-or-billing-paused':
                             for entry in self._cache.values():entry['value']=None
@@ -469,9 +483,10 @@ class AeroDataBox:
     def enrich(self,rows,selected_ids,lookup_ids=None):
         """Retain selected regional routes; only focused lookup IDs may spend units.
 
-        None keeps the legacy all-selected behavior; [] permits cache attachment
-        without new lookups. An already inflight response may finish for any
-        still-selected aircraft even after the focus changes.
+        Nonempty eligible focus renews a short spend lease. [] is a neutral
+        cache-only read: it neither renews nor cancels another viewer's lease.
+        None retains the internal all-selected behavior. Inflight responses may
+        finish for a fresh selected aircraft even after its focus changes.
         """
         result=copy.deepcopy(rows);now=self.clock();by_id={}
         for row in result:
@@ -485,19 +500,29 @@ class AeroDataBox:
         try:self._credential()
         except (OSError,Blocked):
             config_error='invalid-key'
-            with self._lock:self._configured=False;self._cache.clear();self._pending.clear();self._wanted.clear();self._lookup_keys.clear()
+            with self._lock:self._configured=False;self._cache.clear();self._pending.clear();self._wanted.clear();self._lookup_keys.clear();self._focus_until=0
         selected=list(dict.fromkeys(str(value) for value in selected_ids));wanted={};matched=0
         lookup_identifiers=set(selected if lookup_ids is None else (str(value) for value in lookup_ids))
         with self._lock:
+            self._expire_focus(now)
             for identifier in selected:
                 row=by_id.get(identifier)
                 key=candidate_key(row,now,self.zone) if row is not None else None
                 if key is not None:wanted[key]=row
-            self._wanted=copy.deepcopy(wanted)
-            self._lookup_keys={key for key,row in wanted.items() if str(row.get('id') or '') in lookup_identifiers}
+            focus={key for key,row in wanted.items() if str(row.get('id') or '') in lookup_identifiers}
+            if focus and self._configured and not config_error:
+                self._lookup_keys=focus;self._focus_until=now+FOCUS_LEASE_SECONDS
+            # A passive viewer can have an empty/partial snapshot. Keep the last
+            # focused or inflight row only while still fresh and uncontradicted.
+            retained={key:row for key,row in self._wanted.items()
+                      if key in self._lookup_keys|self._inflight
+                      and candidate_key(row,now,self.zone)==key
+                      and (str(row.get('id') or '') not in by_id
+                           or candidate_key(by_id[str(row.get('id') or '')],now,self.zone)==key)}
+            retained.update(wanted);self._wanted=copy.deepcopy(retained)
             for key,entry in self._cache.items():
                 value=entry.get('value')
-                if key not in wanted or (value is not None and (timestamp(value['route'].get('expiresAt')) or 0)<=now):entry['value']=None
+                if key not in self._wanted or (value is not None and (timestamp(value['route'].get('expiresAt')) or 0)<=now):entry['value']=None
             for key,row in wanted.items():
                 entry=self._cache.get(key);value=copy.deepcopy(entry.get('value')) if entry else None
                 if value and self._configured and not config_error and self._error!='authentication-or-billing-paused':
@@ -505,9 +530,9 @@ class AeroDataBox:
                         if field in value:row[field]=value[field]
                     matched+=1
             if self._configured and not config_error:
-                existing=[key for key in self._pending if key in self._lookup_keys and self._due(key,now) and key not in self._inflight]
-                desired=[key for key in wanted if key in self._lookup_keys and self._due(key,now) and key not in self._inflight]
-                desired.sort(key=lambda key:request_priority(wanted[key]))
+                existing=[key for key in self._pending if self._may_lookup(key,now) and self._due(key,now) and key not in self._inflight]
+                desired=[key for key in self._wanted if self._may_lookup(key,now) and self._due(key,now) and key not in self._inflight]
+                desired.sort(key=lambda key:request_priority(self._wanted[key]))
                 self._pending=OrderedDict.fromkeys(list(dict.fromkeys(existing+desired))[:MAX_PENDING])
                 if self._pending and now>=self._defer_until and not(self._worker and self._worker.is_alive()):
                     self._worker=threading.Thread(target=self._run,name='aerodatabox-current-trip',daemon=True);self._worker.start()
@@ -519,6 +544,7 @@ class AeroDataBox:
             state=dict(status=status,source='AeroDataBox',sourceUrl=DOCS,configured=self._configured,
                        refreshing=refreshing,matchedCount=matched,selectedCount=len(wanted),pendingCount=len(self._pending),
                        pendingLimit=MAX_PENDING,cacheTtlSeconds=CACHE_SECONDS,errorCooldownSeconds=ERROR_SECONDS,
+                       focusLeaseSeconds=FOCUS_LEASE_SECONDS,focusLeaseExpiresAt=iso(self._focus_until) if self._focus_until>now and self._lookup_keys else None,
                        dailyLimit=DAILY_LIMIT,monthlyLimit=MONTHLY_LIMIT,requestBudgetPerMinute=REQUESTS_PER_MINUTE,
                        pacingCallsPerHour=3600/PACING_INTERVAL_SECONDS,pacingBurst=PACING_BURST,
                        error=error,retryAt=iso(self._defer_until) if self._defer_until>now else None,fetchedAt=max((entry['value']['route']['fetchedAt'] for entry in self._cache.values() if entry.get('value')),default=None))

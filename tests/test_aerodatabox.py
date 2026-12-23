@@ -345,12 +345,88 @@ class EngineTests(unittest.TestCase):
         self.engine.enrich(rows,ids,ids)
         try:
             self.assertTrue(started.wait(.5));self.assertEqual(len(self.engine._pending),1)
-            self.engine.enrich(rows,ids,[])
+            self.engine.enrich(rows,ids,[ids[0]])
             self.assertFalse(self.engine._pending)
         finally:release.set();self.engine._worker.join(3)
         result,status=self.engine.enrich(rows,ids,[])
         self.assertEqual(len(self.calls),1);self.assertIn('route',result[0]);self.assertNotIn('route',result[1])
         self.assertEqual(status['matchedCount'],1)
+    def test_neutral_reads_preserve_another_viewers_pending_focus_and_do_not_renew(self):
+        started=threading.Event();release=threading.Event();original=self.fake
+        rows=[self.row('ABC123'),self.row('ABC124')];ids=[row['id'] for row in rows]
+        def slow(url,key):started.set();release.wait(2);return original(url,key)
+        self.engine.fetcher=slow;self.engine.enrich(rows,ids,ids)
+        try:
+            self.assertTrue(started.wait(.5));expires=self.engine._focus_until
+            self.engine.enrich([],[],[])
+            self.assertEqual(self.engine._focus_until,expires)
+            self.assertEqual(len(self.engine._pending),1)
+            self.assertEqual(len(self.engine._lookup_keys),2)
+            self.engine.enrich(rows,ids,[])
+            self.assertEqual(self.engine._focus_until,expires)
+            self.assertEqual(len(self.engine._pending),1)
+        finally:release.set();self.engine._worker.join(3)
+        result,status=self.engine.enrich(rows,ids,[])
+        self.assertEqual(len(self.calls),2);self.assertEqual(status['matchedCount'],2)
+        self.assertTrue(all(row['route']['verified'] for row in result))
+    def test_passive_and_unknown_focus_cannot_extend_expired_lease(self):
+        self.engine._defer_until=NOW+60
+        rows=[self.row()];ids=[rows[0]['id']]
+        self.engine.enrich(rows,ids,ids);expires=self.engine._focus_until
+        self.assertEqual(expires,NOW+35)
+        for elapsed,focus in ((15,[]),(20,['unknown']),(35,[])):
+            self.clock[0]=NOW+elapsed;rows=[self.row()]
+            _,status=self.engine.enrich(rows,ids,focus)
+            self.assertEqual(self.engine._focus_until,expires)
+        self.assertFalse(self.engine._lookup_keys);self.assertFalse(self.engine._pending)
+        self.assertIsNone(status['focusLeaseExpiresAt'])
+        self.clock[0]=NOW+61;self.engine._run()
+        self.assertFalse(self.calls);self.assertFalse(self.engine.ledger.path.exists())
+    def test_active_valid_focus_renews_lease_without_relaxing_freshness(self):
+        self.engine._defer_until=NOW+30
+        row=self.row();ids=[row['id']]
+        self.engine.enrich([row],ids,ids)
+        self.clock[0]=NOW+20;row=self.row()
+        self.engine.enrich([row],ids,ids)
+        self.assertEqual(self.engine._focus_until,NOW+55)
+        self.clock[0]=NOW+40;row=self.row()
+        self.engine.enrich([row],ids,[]);self.engine._worker.join(3)
+        self.assertEqual(len(self.calls),1)
+    def test_lease_checked_again_after_reservation_before_transport(self):
+        original=self.engine.ledger.reserve
+        def delayed(tag):
+            usage=original(tag);self.clock[0]+=35;return usage
+        self.engine.ledger.reserve=delayed
+        row=self.row();self.engine.enrich([row],[row['id']],[row['id']]);self.engine._worker.join(3)
+        self.assertFalse(self.calls);self.assertFalse(self.engine._cache)
+        self.assertEqual(json.loads(self.engine.ledger.path.read_text())['daily'],1)
+        self.assertIsNone(self.engine._error)
+    def test_stale_or_identity_conflicting_position_cannot_use_remaining_lease(self):
+        self.engine._defer_until=NOW+31
+        row=self.row();ids=[row['id']]
+        self.engine.enrich([row],ids,ids)
+        self.clock[0]=NOW+31
+        self.engine.enrich([],[],[])
+        self.assertFalse(self.engine._pending);self.engine._run();self.assertFalse(self.calls)
+        self.clock[0]=NOW+40;row=self.row();self.engine._defer_until=NOW+50
+        self.engine.enrich([row],ids,ids)
+        changed=dict(self.row(),registration='G-OTHER')
+        self.engine.enrich([changed],ids,[])
+        self.assertFalse(self.engine._pending);self.engine._run();self.assertFalse(self.calls)
+    def test_inflight_can_finish_after_lease_expiry_but_queued_work_cannot_start(self):
+        started=threading.Event();release=threading.Event();original=self.fake
+        rows=[self.row('ABC123'),self.row('ABC124')];ids=[row['id'] for row in rows]
+        def slow(url,key):started.set();release.wait(2);return original(url,key)
+        self.engine.fetcher=slow;self.engine.enrich(rows,ids,ids)
+        try:
+            self.assertTrue(started.wait(.5));self.clock[0]+=36
+            rows=[self.row('ABC123'),self.row('ABC124')]
+            self.engine.enrich(rows,ids,[])
+            self.assertFalse(self.engine._pending)
+        finally:release.set();self.engine._worker.join(3)
+        result,status=self.engine.enrich(rows,ids,[])
+        self.assertEqual(len(self.calls),1);self.assertEqual(status['matchedCount'],1)
+        self.assertIn('route',result[0]);self.assertNotIn('route',result[1])
     def test_focused_lookup_cannot_bypass_auth_pause_or_daily_budget(self):
         row=self.row();focus=[row['id']]
         self.engine.ledger.reserve(TAG);self.engine.ledger.pause(TAG,401)

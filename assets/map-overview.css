@@ -1,0 +1,13 @@
+/* Fixed north-up context, sharing the main map's existing image. */
+.map-overview{display:none;position:absolute;left:5.8%;top:8.5%;width:354px;height:208px;z-index:9;overflow:hidden;pointer-events:none;background:#0d2026;border:1px solid rgba(220,239,243,.5);border-radius:5px;box-shadow:0 5px 22px rgba(0,0,0,.35)}
+body[data-scene="aircraft"][data-aircraft-view="spotter"] .map-overview{display:block}
+.map-overview[hidden]{display:none!important}
+.map-overview svg{display:block;width:100%;height:100%;overflow:hidden}
+.map-overview-footprint{fill:rgba(226,245,248,.12);stroke:rgba(236,249,250,.9)}
+.map-overview-link{stroke:#e5f4f6;opacity:.8}
+.map-overview-traffic{fill:#e0edf0;opacity:.6}
+.map-overview-neutral{fill:#fff;stroke:#10262e;stroke-width:2}
+.map-overview-home,.map-overview-plane{filter:invert(1);opacity:1}
+.map-overview-north{position:absolute;top:9px;right:11px;color:#fff;font:600 18px/1 'Barlow Semi Condensed',Arial,sans-serif;text-shadow:0 1px 4px #000}
+.map-overview-caption{position:absolute;transform:translate(-50%,13px);padding:2px 5px;background:#10262e;color:#fff;font:600 17px/1.2 'Barlow Semi Condensed',Arial,sans-serif;letter-spacing:.06em}
+@media(max-width:1100px){.map-overview{left:5%;top:9%;width:255px;height:150px}.map-overview-caption{font-size:14px}.map-overview-north{font-size:15px}}
