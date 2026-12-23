@@ -176,9 +176,21 @@ class PrivateStateTests(unittest.TestCase):
 
 class EngineTests(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.state=Path(self.tmp.name);self.clock=[NOW]
+        self.tmp=tempfile.TemporaryDirectory();self.state=Path(self.tmp.name);self.clock=[NOW]
         self.env={a.KEY_ENV:KEY};self.calls=[]
         self.engine=a.AeroDataBox(self.state,lambda:self.clock[0],self.fake,self.env)
+        self.addCleanup(self.cleanup_engine)
+        # Initialize the credential tag before a test sets _defer_until: first
+        # credential discovery intentionally resets that deadline in production.
+        self.engine._credential()
+    def cleanup_engine(self):
+        with self.engine._lock:
+            self.engine._lookup_keys.clear();self.engine._pending.clear();self.engine._focus_until=0
+            worker=self.engine._worker
+        if worker:
+            worker.join(3)
+            self.assertFalse(worker.is_alive(),'Provider fixture worker did not stop before state cleanup')
+        self.tmp.cleanup()
     def row(self,hex_code='ABC123'):
         return dict(ROW,id=hex_code.lower(),hex=hex_code,callsign='EXM'+hex_code[-3:],observedAt=a.iso(self.clock[0]-2))
     def fake(self,url,secret):
@@ -203,6 +215,16 @@ class EngineTests(unittest.TestCase):
                 body=path.read_bytes()
                 for secret in (KEY.encode(),b'EX123',b'Origin City',b'PRIVATE OWNER',b'flightPlan'):self.assertNotIn(secret,body)
         self.assertEqual(json.loads(self.engine.ledger.path.read_text())['monthly'],1)
+    def test_cleanup_joins_inflight_worker_before_removing_state(self):
+        started=threading.Event();release=threading.Event();original=self.fake
+        def slow(url,key):started.set();release.wait(2);return original(url,key)
+        self.engine.fetcher=slow;row=self.row();self.engine.enrich([row],[row['id']],[row['id']])
+        timer=threading.Timer(.03,release.set)
+        try:
+            self.assertTrue(started.wait(.5));timer.start();self.cleanup_engine()
+            self.assertFalse(self.engine._worker.is_alive());self.assertFalse(self.state.exists())
+            self.assertEqual(len(self.calls),1)
+        finally:release.set();timer.cancel()
     def test_missing_key_recognizes_new_file_without_restart(self):
         self.env.clear();result,status=self.step();self.assertEqual(status['status'],'not-configured');self.assertFalse(self.calls)
         path=self.state/a.KEY_NAME;path.write_text(KEY);path.chmod(0o600)
@@ -373,6 +395,7 @@ class EngineTests(unittest.TestCase):
         self.engine._defer_until=NOW+60
         rows=[self.row()];ids=[rows[0]['id']]
         self.engine.enrich(rows,ids,ids);expires=self.engine._focus_until
+        self.assertIsNone(self.engine._worker,'The deferred fixture must not start a writer')
         self.assertEqual(expires,NOW+35)
         for elapsed,focus in ((15,[]),(20,['unknown']),(35,[])):
             self.clock[0]=NOW+elapsed;rows=[self.row()]
