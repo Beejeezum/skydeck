@@ -21,6 +21,7 @@ flowchart LR
 |---|---|
 | `assets/ambient.js` and `.css` | Scene rotation, readable flight feature, imagery placement and controller controls. |
 | `assets/flight-demo.js` | Explicit query-selected sample positions/routes; never modifies the live feed. |
+| `runtime/destination_cards.py` | Bounded background city-photo cache, source/license validation and local image delivery. |
 | `assets/weather-mood.js` | One local video player, weather matching, soft/muted/off settings and quiet fallback. |
 | `runtime/companion.py` | Loopback HTTP server, source isolation, caching, privacy and dashboard/health/image routes. |
 | `runtime/spotting.py`, `regional_map.py` | Candidate screening, look directions and relative image coordinates. |

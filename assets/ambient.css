@@ -63,4 +63,14 @@ body:not([data-scene="aircraft"]) .demo-badge{display:none}
 .aerial-plane.selected .aerial-plane-model{filter:none;pointer-events:none}
 body[data-scene="aircraft"] .reading-shade{background:linear-gradient(0deg,rgba(5,14,19,.98),rgba(5,14,19,.94) 20%,rgba(5,14,19,.72) 28%,transparent 39%)}
 body[data-scene="aircraft"] h1,body[data-scene="aircraft"] .flight-identity h2,body[data-scene="aircraft"] .flight-position,body[data-scene="aircraft"] .flight-timing{font-weight:600}
+
+/* One small travel vignette; complete source and license links are in Details. */
+.destination-card{position:absolute;z-index:5;right:6vw;bottom:24%;width:400px;max-width:36vw;height:132px;display:flex;align-items:flex-start;background:rgba(8,17,20,.94);color:#f6f5f1}
+.destination-card[hidden],body:not([data-scene="aircraft"]) .destination-card,body[data-aircraft-view="connections"] .destination-card{display:none!important}
+body[data-demo="flights"] .data-provenance{visibility:hidden}
+.destination-card-image{display:block;width:112px;height:132px;object-fit:cover;flex-shrink:0}
+.destination-card-copy{padding:8px 14px 18px;min-width:0}.destination-card-kicker{font-size:12px;line-height:1.2;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#acc5d0;margin:0 0 3px}.destination-card-title{font-family:'Barlow Semi Condensed',Arial,sans-serif;font-size:26px;font-weight:600;line-height:1.05;margin:0 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.destination-card-fact{font-size:20px;line-height:1.2;margin:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.destination-card-credit{position:absolute;right:7px;bottom:3px;left:7px;font-size:10px;line-height:1.2;color:white;text-decoration:none;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-aircraft-view="journey"] .destination-card{bottom:22%}.detail-destination{margin-top:32px}.detail-destination h3{font-size:28px}.detail-destination a{display:block;margin-top:8px}
+@media(max-width:1400px){.destination-card{width:340px;max-width:39vw}.destination-card-image{width:98px}.destination-card-copy{padding:8px 12px 18px}.destination-card-title{font-size:23px}}
+@media(max-aspect-ratio:6/5){.destination-card{right:6vw;bottom:31%;width:320px;max-width:65vw}.destination-card-image{width:90px}.destination-card-fact{font-size:18px}body[data-aircraft-view="journey"] .destination-card{bottom:23%}}
 .flight-position{font-size:24px}.flight-timing{color:#edf4f7}.source-state{color:#d5e7f0}

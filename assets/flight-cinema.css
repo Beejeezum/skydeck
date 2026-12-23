@@ -24,3 +24,18 @@ body[data-scene="aircraft"][data-aircraft-view="journey"] #story,body[data-scene
 
 .fc-airport-code{font-family:'Barlow Semi Condensed',Arial,sans-serif;font-weight:600;letter-spacing:.01em}
 :root{--tv-signal:#a4ccdf}.fc-direction,.fc-title,.fc-value{font-weight:600}.fc-flow-progress{stroke:#a4ccdf}
+
+/* Two readable timing values share a compact strip; the right stays clear for city context. */
+.fc-journey-arc{bottom:36%;height:9%}
+.fc-time-row,.fc-connection-timing{left:var(--tv-safe);bottom:15%;width:54vw;margin:0}
+.fc-connections .fc-network{bottom:29%}
+.fc-time-pair{display:flex;align-items:flex-end}
+.fc-time-pair .fc-time{display:block;flex:1;min-width:0}
+.fc-time-pair .fc-time+.fc-time{margin-left:3vw}
+.fc-time-pair .fc-label{display:block;margin:0 0 5px;color:#c1cdc4;font-size:24px;line-height:1.3;white-space:nowrap}
+.fc-time-qualifier{display:inline-block;margin-left:9px;font-size:18px;font-weight:400;color:#b9c6bd}
+.fc-time-pair .fc-value{font-size:42px;line-height:1.15;font-variant-numeric:tabular-nums}
+.fc-time-pair .fc-time-unreported .fc-value{font-size:28px;font-weight:400;color:#c1cdc4}
+.fc-timing-context{margin:0 0 7px;font-size:20px;line-height:1.25;color:#c1cdc4}
+@media(max-width:1400px){.fc-time-pair .fc-label{font-size:22px}.fc-time-pair .fc-value{font-size:36px}.fc-time-pair .fc-time-unreported .fc-value{font-size:25px}.fc-time-qualifier{font-size:17px;margin-left:7px}}
+@media(max-aspect-ratio:6/5){.fc-time-row,.fc-connection-timing{width:76vw;bottom:16%}.fc-time-pair .fc-label{font-size:20px}.fc-time-pair .fc-value{font-size:32px}.fc-time-pair .fc-time-unreported .fc-value{font-size:23px}.fc-time-qualifier{font-size:16px}.fc-connections .fc-network{bottom:31%}}

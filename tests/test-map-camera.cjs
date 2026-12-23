@@ -34,6 +34,10 @@ check('offscreen HOME arrow remains readable and uses ground-map distance',()=>{
  const f=fixture({gsap:false});f.update({key:'far',mode:'follow',focus:{x:1000,y:300},zoom:2.2});const h=f.api.getState().home;
  assert.equal(h.onScreen,false);assert.equal(h.edgeIndicator,true);assert.ok(h.badgeX>=112&&h.badgeX<=888);assert.ok(h.badgeY>=34&&h.badgeY<=566);assert.ok(h.x<h.badgeX);assert.ok(h.edgeAngleDegrees<0);near(h.distanceNm,50);assert.match(f.overlay().children[0].attributes['aria-label'],/beyond this view/);
 });
+check('HOME edge cue stays clear of the flight captions without changing its true position',()=>{
+ const f=fixture({legacy:true,gsap:false});f.update({key:'north',mode:'follow',focus:{x:500,y:0}});const h=f.api.getState().home,actual=f.api.projectPoint(500,300);
+ assert.equal(h.onScreen,false);assert.equal(h.edgeIndicator,true);assert.ok(h.badgeY+30<=f.base.height*.75);near(h.x,actual.x);near(h.y,actual.y);near(h.distanceNm,30);assert.ok(h.edgeAngleDegrees>140);
+});
 check('no target returns smoothly HOME',()=>{
  const f=fixture();f.update({key:'plane',mode:'follow',focus:{x:700,y:200}});f.tweens[0].advance(.5);f.update({key:'quiet',mode:'follow',focus:null});assert.equal(f.tweens.length,2);f.tweens.at(-1).advance(1);
  const s=f.api.getState();near(s.zoom,1.4);near(s.tiltDegrees,0);near(s.home.x,500);near(s.home.y,300);assert.equal(s.home.distanceNm,null);

@@ -64,12 +64,13 @@ function renderHome(){
  if(!p){if(!badge.hidden)badge.hidden=true;homeState=null;return;}
  if(badge.hidden)badge.hidden=false;
  var mx=Math.min(frame.width/2-12,Math.max(128,frame.width*.05)),my=Math.min(frame.height/2-12,Math.max(46,frame.height*.04));
- var inside=p.x>=mx&&p.x<=frame.width-mx&&p.y>=my&&p.y<=frame.height-my;
+ var bottom=Math.min(frame.height/2-12,Math.max(210,frame.height*.29)),maxY=frame.height-bottom;
+ var inside=p.x>=mx&&p.x<=frame.width-mx&&p.y>=my&&p.y<=maxY;
  var onScreen=p.x>=0&&p.x<=frame.width&&p.y>=0&&p.y<=frame.height;
  var x=p.x,y=p.y,angle=0;
  if(!inside){
   var cx=frame.width/2,cy=frame.height/2,dx=x-cx,dy=y-cy;
-  var ratio=Math.min(dx?(cx-mx)/Math.abs(dx):Infinity,dy?(cy-my)/Math.abs(dy):Infinity);
+  var ratio=Math.min(dx?(cx-mx)/Math.abs(dx):Infinity,dy?((dy>0?maxY-cy:cy-my)/Math.abs(dy)):Infinity);
   x=cx+dx*ratio;y=cy+dy*ratio;angle=Math.atan2(p.x-x,-(p.y-y))*180/Math.PI;
  }
  var distance=null;

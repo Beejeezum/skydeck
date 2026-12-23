@@ -701,6 +701,39 @@ class SkyDeckHandler(SimpleHTTPRequestHandler):
                           and self.headers.get('Sec-Fetch-Site', 'none') in ('same-origin', 'none'))
             lookups = flight_lookup_request(urllib.parse.urlsplit(self.path).query, authorized)
             self.send_json(self.server.dashboard_service.dashboard(flight_lookup_ids=lookups))
+        elif path == '/api/destinations':
+            authorized = (self.headers.get('X-Sky-Deck-Client') == 'tv'
+                          and self.headers.get('Sec-Fetch-Site', 'none') in ('same-origin', 'none'))
+            if not authorized:
+                self.send_json({'error': 'Local app request required'}, 403)
+                return
+            try:
+                from destination_cards import build_destinations, codes_from_query
+                codes = codes_from_query(urllib.parse.urlsplit(self.path).query)
+                self.send_json(build_destinations(codes))
+            except (OSError, ValueError):
+                self.send_json({'error': 'City preview unavailable'}, 400)
+        elif path.startswith('/api/destinations/image/'):
+            identifier = path[len('/api/destinations/image/'):]
+            try:
+                from destination_cards import get_image_path
+                image_file = get_image_path(identifier)
+                if image_file is None:
+                    self.send_json({'error': 'City image unavailable'}, 404)
+                    return
+                body = image_file.read_bytes()
+                if len(body) > 2 * 1024 * 1024:
+                    raise ValueError('City image exceeds budget')
+            except (OSError, ValueError):
+                self.send_json({'error': 'City image unavailable'}, 404)
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', 'image/png' if image_file.suffix == '.png' else 'image/jpeg')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'private, max-age=86400')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.end_headers()
+            self.wfile.write(body)
         elif path.startswith('/api/map/imagery/'):
             variant = path[len('/api/map/imagery/'):]
             try:

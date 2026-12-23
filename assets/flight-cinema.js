@@ -68,22 +68,29 @@
     const minutes=Math.max(0,roundUp?Math.ceil(milliseconds/60000):Math.floor(milliseconds/60000));
     return minutes>=60?Math.floor(minutes/60)+'h'+(minutes%60?' '+minutes%60+'m':''):minutes+'m';
   }
+  function zonedInstant(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)?instant(value):null;}
   function timingFor(record,now,options) {
     now=numeric(now)===null?Date.now():now;
     const demoMode=!!options&&options.demoMode===true,trip=tripFor(record,now,demoMode);if(!trip||!trip.id)return null;
     const route=trip.route, kinds=['runwayTime','revisedTime','scheduledTime'];
-    if(!kinds.includes(route.departureTimeKind)||!['revisedTime','scheduledTime'].includes(route.arrivalTimeKind))return null;
-    const zoned=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)?instant(value):null;
-    const departure=zoned(route.departureAt),arrival=zoned(route.arrivalAt);
-    if(departure===null||arrival===null||arrival<=departure||arrival<=now||departure>now||arrival-departure>86400000||arrival-departure<60000)return null;
+    if(!kinds.includes(route.departureTimeKind)||!kinds.includes(route.arrivalTimeKind))return null;
+    const departure=zonedInstant(route.departureAt),arrival=zonedInstant(route.arrivalAt);
+    if(arrival===null||arrival<=now||arrival-now>86400000)return null;
+    const arrivalOnly=departure===null&&!route.departureAt&&!!options&&options.allowArrivalOnly===true;
+    if(!arrivalOnly&&(departure===null||arrival<=departure||departure>now||arrival-departure>86400000||arrival-departure<60000))return null;
     const scheduled=route.departureTimeKind==='scheduledTime',arrivalScheduled=route.arrivalTimeKind==='scheduledTime';
-    const elapsed=scheduled?null:now-departure,remaining=arrival-now;
+    const elapsed=arrivalOnly||scheduled&&!demoMode?null:now-departure,remaining=arrival-now;
     const elapsedText=elapsed===null?'':'≈'+durationText(elapsed,false)+' elapsed';
     const remainingText=arrivalScheduled?'Scheduled arrival in '+durationText(remaining,true):'Est. '+durationText(remaining,true)+' left';
     const summary=[elapsedText,remainingText].filter(Boolean).join(' · ');
-    return {fraction:Math.max(0,Math.min(1,(now-departure)/(arrival-departure))),elapsedMs:elapsed,remainingMs:remaining,
+    // AeroDataBox defines runwayTime as actual/estimated and revisedTime as
+    // potentially gate movement. A schedule alone never establishes air time.
+    const elapsedLabel=elapsed===null||demoMode||route.departureTimeKind==='runwayTime'?'Time in air':'Since departure';
+    const remainingLabel=!demoMode&&route.arrivalTimeKind==='runwayTime'?'Landing in':'Arrival in';
+    return {fraction:arrivalOnly?null:Math.max(0,Math.min(1,(now-departure)/(arrival-departure))),elapsedMs:elapsed,remainingMs:remaining,
+      elapsedLabel,elapsedQualifier:elapsed===null||demoMode?'':'est.',elapsedValue:elapsed===null?'Not reported':durationText(elapsed,false),remainingLabel,remainingQualifier:demoMode?'':arrivalScheduled?'sched.':'est.',remainingValue:durationText(remaining,true),isDemo:demoMode,arrivalOnly,
       departureKind:route.departureTimeKind,arrivalKind:route.arrivalTimeKind,label:demoMode?(scheduled?'Sample schedule':'Sample timing'):scheduled?'Schedule estimate':'Time estimate',summary,
-      details:(demoMode?'Fictional trip timing. ':'')+(scheduled?'Departure is scheduled; no elapsed flight time is asserted.':'Elapsed is approximate, based on a reported departure that may be estimated.')+' Arrival is '+(arrivalScheduled?'scheduled':'estimated')+'. Progress represents time between these endpoints, not distance flown, the current aircraft position or a tracked flight path.'};
+      details:(demoMode?'Fictional sample timeline. ':elapsed===null?'No reported takeoff time is available. ':route.departureTimeKind==='runwayTime'?'Time in air is approximate, based on a reported runway departure that may be estimated. ':'Elapsed is since reported departure, which may be estimated or describe a gate movement; it is not asserted as time in the air. ')+(scheduled&&!demoMode?'Departure is scheduled; no elapsed flight time is asserted. ':'')+'Arrival is '+(arrivalScheduled?'scheduled':route.arrivalTimeKind==='runwayTime'?'an estimated runway landing':'an estimate that may describe arrival at the gate')+'. Progress represents time between these endpoints, not distance flown, the current aircraft position or a tracked flight path.'};
   }
 
   function matchedSnapshot(records,now,demoMode=false) {
@@ -126,6 +133,17 @@
     if(!value) return;
     const element=node('div','fc-time'); element.append(node('p','fc-label',label),node('p','fc-value',value)); parent.append(element);
   }
+  function timingPair(parent,timing){
+    if(!timing)return;
+    if(timing.isDemo)parent.append(node('p','fc-timing-context','Sample timeline'));
+    const pair=node('div','fc-time-pair');
+    [[timing.elapsedLabel,timing.elapsedQualifier,timing.elapsedValue,timing.elapsedMs===null],[timing.remainingLabel,timing.remainingQualifier,timing.remainingValue,false]].forEach(([label,qualifier,value,unreported])=>{
+      const item=node('div','fc-time'+(unreported?' fc-time-unreported':'')),caption=node('p','fc-label',label);
+      if(qualifier)caption.append(node('span','fc-time-qualifier',qualifier));
+      item.append(caption,node('p','fc-value',value));pair.append(item);
+    });
+    parent.append(pair);parent.setAttribute('aria-label',(timing.isDemo?'Sample timeline. ':'')+timing.elapsedLabel+' '+timing.elapsedValue+(timing.elapsedQualifier?' estimated':'')+'. '+timing.remainingLabel+' '+timing.remainingValue+(timing.remainingQualifier==='sched.'?' scheduled':timing.remainingQualifier?' estimated':'')+'.');
+  }
   function localTime(value,now) {
     const stamp=instant(value);
     if(stamp===null) return '';
@@ -143,11 +161,11 @@
     heading(journey,demoMode?'Sample journey':'The journey',title,identity);
     const airports=node('div','fc-airports'), arrow=node('span','fc-route-arrow','→'); arrow.setAttribute('aria-hidden','true');
     airports.append(endpoint(origin,'origin'),arrow,endpoint(destination,'destination')); journey.append(airports);
-    const timing=timingFor(record,now,{demoMode}),arc=svgNode('svg',{class:'fc-stage fc-journey-arc',viewBox:'0 0 1000 150',preserveAspectRatio:'none',role:'img','aria-label':timing?timing.label+' · '+Math.round(timing.fraction*100)+' percent. Time estimate, not the aircraft position or track.':'Airport connection diagram, not a tracked flight path.'});
+    const timing=timingFor(record,now,{demoMode,allowArrivalOnly:true}),hasProgress=timing&&numeric(timing.fraction)!==null,arc=svgNode('svg',{class:'fc-stage fc-journey-arc',viewBox:'0 0 1000 150',preserveAspectRatio:'none',role:'img','aria-label':hasProgress?timing.label+' · '+Math.round(timing.fraction*100)+' percent. Time estimate, not the aircraft position or track.':'Airport connection diagram, not a tracked flight path.'});
     arc.append(svgNode('path',{class:'fc-arc-line',d:'M20 130 Q500 -65 980 130'}),
-      svgNode('circle',{class:'fc-arc-dot',cx:20,cy:130,r:5}),svgNode('circle',{class:'fc-arc-dot',cx:980,cy:130,r:5}));if(timing)arc.append(svgNode('path',{class:'fc-time-progress',d:'M20 130 Q500 -65 980 130',pathLength:1000,'stroke-dasharray':(timing.fraction*1000).toFixed(2)+' 1000','data-time-progress':timing.fraction}));journey.append(arc);
+      svgNode('circle',{class:'fc-arc-dot',cx:20,cy:130,r:5}),svgNode('circle',{class:'fc-arc-dot',cx:980,cy:130,r:5}));if(hasProgress)arc.append(svgNode('path',{class:'fc-time-progress',d:'M20 130 Q500 -65 980 130',pathLength:1000,'stroke-dasharray':(timing.fraction*1000).toFixed(2)+' 1000','data-time-progress':timing.fraction}));journey.append(arc);
     const times=node('div','fc-time-row');
-    if(timing)detail(times,timing.label,timing.summary);else if(instant(route.arrivalAt)!==null&&instant(route.arrivalAt)>now)detail(times,route.arrivalTimeKind==='scheduledTime'?'Scheduled arrival':route.arrivalTimeKind==='runwayTime'?'Reported arrival':route.arrivalTimeKind==='revisedTime'?'Expected arrival':'Arrival',localTime(route.arrivalAt,now));
+    if(timing)timingPair(times,timing);else if(instant(route.arrivalAt)!==null&&instant(route.arrivalAt)>now)detail(times,route.arrivalTimeKind==='scheduledTime'?'Scheduled arrival':route.arrivalTimeKind==='runwayTime'?'Estimated landing':route.arrivalTimeKind==='revisedTime'?'Expected arrival':'Arrival',localTime(route.arrivalAt,now));
     if(times.children.length) journey.append(times);
     journey.setAttribute('aria-label',(demoMode?'Sample journey.':'Current matched journey.')+' Airport connection diagram, not a tracked flight path. Times in Eastern Time.');
   }
@@ -222,7 +240,7 @@
     network.append(leftColumn,flows,rightColumn); connections.append(network);
     const truncated=origins.length>3||destinations.length>3;
     const coverage=truncated?left.length+' of '+origins.length+' origins · '+right.length+' of '+destinations.length+' destinations shown':'Counts cover these matched nearby flights';
-    const timing=selectedPresent?timingFor(selectedTrip.record,now,{demoMode}):null;if(timing){const note=node('p','fc-connection-timing',timing.summary);connections.append(note);}
+    const timing=selectedPresent?timingFor(selectedTrip.record,now,{demoMode,allowArrivalOnly:true}):null;if(timing){const note=node('div','fc-connection-timing');timingPair(note,timing);connections.append(note);}
     connections.setAttribute('aria-label',demoMode?'Sample connections. '+trips.length+' illustrative flights. '+left.length+' origins and '+right.length+' destinations shown.':trips.length+' matched flights nearby. Current nearby snapshot. '+coverage+'. Lines connect airports, not tracked flight paths.');
   }
 
