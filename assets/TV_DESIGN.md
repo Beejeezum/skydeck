@@ -33,3 +33,7 @@ All animated CSS respects `prefers-reduced-motion`. The JavaScript owner must al
 The integrated app was reviewed in the Mac browser at 1920 × 1080 and 1204 × 821, including real matched flight routes, all three flight compositions, the quiet sky, weather, NASA imagery and controller menus. Offline checks cover missing routes, expired records, phase timing and controller actions. Square previews and physical TV/controller acceptance remain separate checks; browser screenshots do not establish sofa readability on the actual television.
 
 Journey switches to ink after sunset to avoid a full bright page in a dark room. Type-reference labels are 20 px; only the photographer/license attribution remains 12 px.
+
+## Temporary older-browser preview
+
+`legacy-tv.js` detects missing browser features before app modules load. It supplies bounded local polyfills and an aborting ten-second, same-origin JSON transport when AbortController is absent. `legacy-tv.css` applies only under the feature-gated class, using explicit positioning and television-scale type. Video/audio ambience and photo drift are disabled in this mode. Modern browsers keep their native methods and normal presentation. Offline compatibility checks are separate from actual Chromium 60/Pi rendering and do not turn the old operating system into a maintained platform.

@@ -6,6 +6,7 @@ From the app directory, using the pinned runtime environment:
 python3 -m unittest discover -s tests -p 'test_*.py'
 node tests/test-ambient-state.cjs
 node tests/test-flight-cinema.cjs
+node tests/test-legacy-tv.cjs
 node tests/test-weather-mood.cjs
 ```
 
