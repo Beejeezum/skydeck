@@ -84,3 +84,27 @@ body[data-aircraft-view="journey"] .destination-card{bottom:22%}.detail-destinat
 @media(max-width:1400px){.destination-card{width:340px;max-width:39vw}.destination-card-image{width:98px}.destination-card-copy{padding:8px 12px 18px}.destination-card-title{font-size:23px}}
 @media(max-aspect-ratio:6/5){.destination-card{right:6vw;bottom:31%;width:320px;max-width:65vw}.destination-card-image{width:90px}.destination-card-fact{font-size:18px}body[data-aircraft-view="journey"] .destination-card{bottom:23%}}
 .flight-position{font-size:24px}.flight-timing{color:#edf4f7}.source-state{color:#d5e7f0}
+
+/* Three reading lines: direction, identity/route, then clocks/telemetry. */
+body[data-scene="aircraft"] .flight-map{z-index:0}
+html:not(.legacy-tv) body[data-scene="aircraft"] .flight-map{transform:translateZ(0)}
+body[data-scene="aircraft"] .reading-shade{z-index:1}
+body[data-scene="aircraft"] .story,body[data-scene="aircraft"] .flight-feature{z-index:2}
+.map-credit{z-index:6}
+body[data-scene="aircraft"] .story{bottom:22%}
+.flight-feature{display:block;bottom:10%;width:88%;max-width:none;padding-bottom:52px}
+.flight-identity{display:flex;align-items:baseline;flex-wrap:nowrap;min-width:0}
+.flight-identity h2{flex:0 1 auto;max-width:55%;margin:0 32px 0 0}
+.flight-route{display:block;flex:0 0 auto;min-width:0}
+.flight-journey{white-space:nowrap}
+.flight-timing{position:absolute;left:0;bottom:0;max-width:none;margin:0}
+.flight-timing .fc-timing-context{display:none}
+.flight-timing .fc-time-pair{align-items:baseline}
+.flight-timing .fc-time-pair .fc-time{display:flex;align-items:baseline;flex:0 0 auto}
+.flight-timing .fc-time-pair .fc-time+.fc-time{margin-left:36px}
+.flight-timing .fc-time-pair .fc-label{margin:0 12px 0 0;font-size:21px;line-height:1.25}
+.flight-timing .fc-time-pair .fc-value{font-size:28px;line-height:1.25;white-space:nowrap}
+.flight-timing .fc-time-pair .fc-time-unreported .fc-value{font-size:24px}
+.flight-position{position:absolute;right:0;bottom:0;margin:0}
+@media(max-width:1400px){.flight-timing .fc-time-pair .fc-label{font-size:18px}.flight-timing .fc-time-pair .fc-value{font-size:24px}.flight-timing .fc-time-pair .fc-time+.fc-time{margin-left:24px}.flight-position{font-size:20px}}
+@media(max-aspect-ratio:6/5){.flight-feature{padding-bottom:92px}.flight-position{left:0;right:auto;bottom:0}.flight-timing{bottom:40px}.flight-identity h2{max-width:55%}body[data-scene="aircraft"] .story{bottom:30%}}
