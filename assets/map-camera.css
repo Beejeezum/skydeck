@@ -27,3 +27,4 @@ body[data-scene="aircraft"][data-aircraft-view="spotter"] .map-camera-home-overl
 /* Bound the old TV surface and avoid giant offscreen composition layers. */
 .legacy-tv .map-camera-stage>svg{overflow:hidden}
 .legacy-tv .map-camera-stage{will-change:auto}
+.legacy-tv .map-camera-active{will-change:opacity}

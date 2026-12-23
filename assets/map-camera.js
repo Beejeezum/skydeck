@@ -93,6 +93,7 @@ function render(){
 }
 function unmount(){
  stop();queued=null;
+ if(parent)styleValue(parent,'opacity','1');
  if(stage&&stage.parentNode&&svg&&svg.parentNode===stage){stage.parentNode.insertBefore(svg,stage);stage.parentNode.removeChild(stage);}
  if(overlay&&overlay.parentNode)overlay.parentNode.removeChild(overlay);
  if(parent&&parent.classList)parent.classList.remove('map-camera-active');
@@ -116,7 +117,15 @@ function animate(target){
  if(!engine()||reduced){copy(target);render();return;}
  if(paused()){queued=target;return;}
  var token=sequence;
- tween=engine().to(camera,{zoom:target.zoom,panX:target.panX,panY:target.panY,tilt:target.tilt,duration:legacy()?4.6:5.2,ease:'power2.inOut',overwrite:true,onUpdate:function(){if(token===sequence)render();},onComplete:function(){if(token===sequence){tween=null;render();}}});
+ if(legacy()){
+  // Fade the clipped TV viewport; rescale the large SVG only once while dark.
+  // Old software rendering cannot sustain a camera transform every frame.
+  tween=engine().to(parent,{opacity:0,duration:.16,ease:'power1.out',overwrite:true,onComplete:function(){
+   if(token!==sequence)return;copy(target);render();
+   tween=engine().to(parent,{opacity:1,duration:1.1,ease:'power1.inOut',overwrite:true,onComplete:function(){if(token===sequence)tween=null;}});
+  }});return;
+ }
+ tween=engine().to(camera,{zoom:target.zoom,panX:target.panX,panY:target.panY,tilt:target.tilt,duration:5.2,ease:'power2.inOut',overwrite:true,onUpdate:function(){if(token===sequence)render();},onComplete:function(){if(token===sequence){tween=null;render();}}});
 }
 function syncPause(){
  var value=paused();
@@ -157,9 +166,9 @@ function update(options){
  lastGeometry=geometry;lastKey=key;
  render();syncPause();return {status:'active',projection:'flat-map-plane',terrain:false};
 }
-function cancel(){stop();queued=null;lastKey='';if(frame){copy(targetFor({mode:'overview'}));render();}}
+function cancel(){stop();queued=null;lastKey='';if(parent)styleValue(parent,'opacity','1');if(frame){copy(targetFor({mode:'overview'}));render();}}
 function getState(){return {active:!!stage,key:lastKey,zoom:camera.zoom,panX:camera.panX,panY:camera.panY,tiltDegrees:camera.tilt,paused:paused(),reducedMotion:reduced,legacy:legacy(),projection:'flat-map-plane',terrain:false,home:homeState,matrix:frame?matrix():null};}
-function reduceChanged(event){reduced=!!event.matches;if(reduced&&frame){stop();queued=null;copy(targetFor(frame));render();}}
+function reduceChanged(event){reduced=!!event.matches;if(reduced&&frame){stop();queued=null;if(parent)styleValue(parent,'opacity','1');copy(targetFor(frame));render();}}
 if(document.addEventListener)document.addEventListener('visibilitychange',syncPause);
 if(media&&media.addEventListener)media.addEventListener('change',reduceChanged);else if(media&&media.addListener)media.addListener(reduceChanged);
 window.SkyDeckMapCamera={update:update,projectPoint:projectPoint,markerTransform:markerTransform,setPaused:setPaused,cancel:cancel,getState:getState};

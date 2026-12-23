@@ -2,8 +2,9 @@
 (function (window, document) {
   'use strict';
   if (window.SkyDeckLegacyTV) return;
-  var P = window.Promise, css = window.CSS;
-  var enabled = !P || !P.allSettled || !P.prototype.finally ||
+  var P = window.Promise, css = window.CSS, forced = false;
+  try { forced = new window.URL(window.location.href).searchParams.get('legacy') === '1'; } catch (ignored) {}
+  var enabled = forced || !P || !P.allSettled || !P.prototype.finally ||
     !Array.prototype.flatMap || !window.Element || !window.Element.prototype.replaceChildren ||
     typeof window.AbortController !== 'function' || !css || !css.supports ||
     !css.supports('font-size', 'clamp(20px, 2vw, 40px)') || !css.supports('inset', '0');

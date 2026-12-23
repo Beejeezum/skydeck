@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
 const root=path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'assets/legacy-tv.js'),'utf8');
 let checks=0;
-function fixture(legacy=true){
+function fixture(legacy=true,forced=false){
   const requests=[],timers=new Map(),classes=new Set();let timerId=0;
   class Node{
     constructor(type=1,text=''){this.nodeType=type;this.textContent=text;this.childNodes=[];this.parentNode=null;}
@@ -25,7 +25,7 @@ function fixture(legacy=true){
     load(status,text,url){this.status=status;this.responseText=text;this.responseURL=url||this.url;if(this.onload)this.onload();}
   }
   const c={Element,DocumentFragment,Document,document,XMLHttpRequest:XHR,URL,
-    location:{href:'http://127.0.0.1:8765/sky-deck-demo.html?legacy=1',origin:'http://127.0.0.1:8765'},
+    location:{href:'http://127.0.0.1:8765/sky-deck-demo.html'+(legacy||forced?'?legacy=1':''),origin:'http://127.0.0.1:8765'},
     CSS:{supports:()=>!legacy},AbortController:legacy?undefined:class{},
     setTimeout(fn,ms){const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout(id){timers.delete(id);}};
   c.window=c;vm.createContext(c);
@@ -43,6 +43,7 @@ async function rejected(p,pattern){await assert.rejects(p,error=>pattern.test(St
    assert.equal(f.run('Promise.allSettled===originalAllSettled && Promise.prototype.finally===originalFinally && Array.prototype.flatMap===originalFlatMap'),true);
    const first=f.c.SkyDeckLegacyTV;f.run(source);assert.equal(f.c.SkyDeckLegacyTV,first);
  });
+ await check('explicit legacy URL enables the same TV path in a modern preview',async()=>{const f=fixture(false,true);assert.equal(f.c.SkyDeckLegacyTV.enabled,true);assert.ok(f.classes.has('legacy-tv'));assert.equal(f.c.SkyDeckWeatherMood.disabledForLegacy,true);});
  await check('legacy feature gate disables optional video/audio before it can load',async()=>{
    const f=fixture();assert.equal(f.c.SkyDeckLegacyTV.enabled,true);assert.ok(f.classes.has('legacy-tv'));assert.equal(f.c.SkyDeckWeatherMood.getMode(),'off');assert.equal(f.c.SkyDeckWeatherMood.cycleMode(),'off');assert.equal(f.c.SkyDeckWeatherMood.disabledForLegacy,true);
    f.c.SkyDeckWeatherMood.update({active:true});assert.equal(f.requests.length,0);

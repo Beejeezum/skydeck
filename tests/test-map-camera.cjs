@@ -11,7 +11,7 @@ function fixture(options={}){
  const deck=new Element(),map=new Element(),svg=new Element('svg');deck.appendChild(map);map.appendChild(svg);const events={},mediaEvents={},tweens=[];
  const media={matches:!!options.reduced,addEventListener:(k,fn)=>mediaEvents[k]=fn};
  const document={hidden:false,documentElement:new Element('html'),createElement:tag=>new Element(tag),addEventListener:(k,fn)=>events[k]=fn};
- const gsap={to(target,vars){const start={...target},t={target,vars,killed:false,paused:false,kill(){this.killed=true;},pause(){this.paused=true;},resume(){this.paused=false;},advance(p){if(this.killed||this.paused)return;for(const k of ['zoom','panX','panY','tilt'])target[k]=start[k]+(vars[k]-start[k])*p;if(vars.onUpdate)vars.onUpdate();if(p===1&&vars.onComplete)vars.onComplete();}};tweens.push(t);return t;}};
+ const gsap={to(target,vars){const start={...target},opacity=target.style?Number(target.style.opacity||1):1,t={target,vars,killed:false,paused:false,kill(){this.killed=true;},pause(){this.paused=true;},resume(){this.paused=false;},advance(p){if(this.killed||this.paused)return;if(vars.opacity!==undefined)target.style.opacity=String(opacity+(vars.opacity-opacity)*p);else for(const k of ['zoom','panX','panY','tilt'])target[k]=start[k]+(vars[k]-start[k])*p;if(vars.onUpdate)vars.onUpdate();if(p===1&&vars.onComplete)vars.onComplete();}};tweens.push(t);return t;}};
  const window={SkyDeckLegacyTV:{enabled:!!options.legacy},matchMedia:()=>media};if(options.gsap!==false)window.gsap=gsap;
  vm.runInNewContext(source,{window,document,console});const api=window.SkyDeckMapCamera;
  const base={svg,width:1000,height:600,home:{x:500,y:300},nmPerUnit:.1,key:'home',mode:'overview'};
@@ -62,8 +62,13 @@ check('new selection during pause queues only its final framing',()=>{
 check('cancelled tween callbacks cannot replace the new camera ownership',()=>{
  const f=fixture();f.update();f.update({key:'one',mode:'follow',focus:{x:700,y:200}});const old=f.tweens[0];f.update({key:'two',mode:'follow',focus:{x:300,y:400}});const next=f.tweens[1];assert.equal(old.killed,true);old.vars.onComplete();f.api.setPaused(true);assert.equal(next.paused,true);f.api.setPaused(false);next.advance(1);near(f.api.projectPoint(300,400).x,610);
 });
-check('legacy stays an accurately projected 2D pan/zoom',()=>{
- const f=fixture({legacy:true});f.update();f.update({key:'one',mode:'follow',focus:{x:700,y:200},tiltDegrees:22});const t=f.tweens[0];assert.equal(t.vars.duration,4.6);t.advance(1);assert.match(f.stage().style.transform,/^matrix\(/);near(f.api.getState().tiltDegrees,0);near(f.api.projectPoint(700,200).x,610);near(f.api.projectPoint(700,200).y,276);
+check('legacy fades the bounded viewport and reframes the raster only once',()=>{
+ const f=fixture({legacy:true});f.update();const before=f.stage().style.transform;f.update({key:'one',mode:'follow',focus:{x:700,y:200},tiltDegrees:22});const out=f.tweens[0];assert.equal(out.target,f.map);assert.equal(out.vars.opacity,0);assert.equal(out.vars.zoom,undefined);
+ for(const p of [.2,.5,.8]){out.advance(p);assert.equal(f.stage().style.transform,before,'fade never rescales the raster between frames');}
+ out.advance(1);near(Number(f.map.style.opacity),0);assert.match(f.stage().style.transform,/^matrix\(/);near(f.api.getState().tiltDegrees,0);near(f.api.projectPoint(700,200).x,610);near(f.api.projectPoint(700,200).y,276);assert.equal(f.tweens.length,2);f.tweens[1].advance(1);near(Number(f.map.style.opacity),1);assert.equal(f.api.getState().home.edgeIndicator,true);
+});
+check('legacy cancellation and reduced motion cannot leave a dark map or stale target',()=>{
+ const f=fixture({legacy:true});f.update();f.update({key:'one',mode:'follow',focus:{x:700,y:200}});const old=f.tweens[0];old.advance(.5);f.update({key:'two',mode:'follow',focus:{x:300,y:400}});const next=f.tweens[1];assert.equal(old.killed,true);old.vars.onComplete();near(f.api.getState().zoom,1.4);f.api.setPaused(true);assert.equal(next.paused,true);f.api.setPaused(false);next.advance(1);near(f.api.projectPoint(300,400).x,610);f.reduce(true);near(Number(f.map.style.opacity),1);f.api.cancel();near(Number(f.map.style.opacity),1);near(f.api.getState().home.x,500);
 });
 check('reduced motion and missing GSAP remain static and correct',()=>{
  for(const options of [{reduced:true},{gsap:false}]){const f=fixture(options);f.update();f.update({key:'one',mode:'follow',focus:{x:700,y:200}});assert.equal(f.tweens.length,0);near(f.api.projectPoint(700,200).x,610);}
