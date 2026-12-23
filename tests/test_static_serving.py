@@ -33,6 +33,16 @@ class StaticServingTests(unittest.TestCase):
             self.denied(path);self.denied(path,'HEAD')
     def test_no_directory_listing_or_symlink_escape(self):
         self.denied('/assets/');self.denied('/assets/escape.txt')
+    def test_paid_lookups_require_the_local_app_header(self):
+        from types import SimpleNamespace
+        self.server.dashboard_service = SimpleNamespace(dashboard=lambda flight_lookup_ids=None: {'lookups': flight_lookup_ids})
+        import json
+        url = self.url + '/api/dashboard?flightView=aircraft&focus=abc123'
+        for headers, expected in [({}, []), ({'X-Sky-Deck-Client': 'tv'}, ['abc123']),
+                ({'X-Sky-Deck-Client': 'tv', 'Sec-Fetch-Site': 'cross-site'}, [])]:
+            with urlopen(Request(url, headers=headers), timeout=3) as response:
+                self.assertEqual(json.load(response)['lookups'], expected)
+
     def test_normal_assets_and_root(self):
         with urlopen(self.url+'/',timeout=3) as r:self.assertIn(b'Sky Deck',r.read())
         with urlopen(self.url+'/assets/style.css?v=version',timeout=3) as r:

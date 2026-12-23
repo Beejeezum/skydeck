@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import json
 import math
 import os
+import re
 from pathlib import Path
 import threading
 import time
@@ -52,6 +53,22 @@ def merge_map_imagery(neighborhood, regional):
             variants[name] = {**{key: info[key] for key in fields if key in info}, **variant}
     preferred = regional if 'regional' in variants else neighborhood
     return {**preferred, 'variants': variants}
+
+
+
+def flight_lookup_request(query, authorized=False):
+    """Only the local app may request paid work, for its visible flight."""
+    if not authorized:
+        return []
+    values = urllib.parse.parse_qs(query, keep_blank_values=True)
+    if values.get('flightView') != ['aircraft']:
+        return []
+    focus = values.get('focus', [])
+    if not focus:
+        return 'auto'
+    if len(focus) == 1 and re.fullmatch(r'[0-9a-fA-F]{6}', focus[0]):
+        return [focus[0].lower()]
+    return []
 
 
 def utc_iso(timestamp=None):
@@ -439,7 +456,7 @@ class DashboardService:
         sky.update(status=status['status'], fetchedAt=status['fetchedAt'])
         return sky, status
 
-    def dashboard(self):
+    def dashboard(self, flight_lookup_ids=None):
         futures = {name: self.pool.submit(method) for name, method in
                    [('weather', self.weather), ('aircraft', self.aircraft), ('sky', self.sky)]}
         values, statuses = {}, {}
@@ -539,8 +556,15 @@ class DashboardService:
                     source='AeroDataBox', sourceUrl='https://aerodatabox.com/docs',
                     fetchedAt=None, reason='not-configured')
             else:
+                selected = map_data['traffic']['tourIds']
+                lookups = flight_lookup_ids
+                if lookups == 'auto':
+                    candidates = [row for row in values['aircraft'] if row['id'] in selected]
+                    candidates.sort(key=lambda row: (not re.fullmatch(r'[A-Z]{3}[0-9][A-Z0-9]{0,5}', str(row.get('callsign') or '').strip()), selected.index(row['id'])))
+                    lookups = [candidates[0]['id']] if candidates else []
+                args = (copy.deepcopy(values['aircraft']), selected)
                 values['aircraft'], statuses['flightData'] = self.flight_provider(
-                    copy.deepcopy(values['aircraft']), map_data['traffic']['tourIds'])
+                    *args, **({'lookup_ids': lookups} if lookups is not None else {}))
         except Exception as exc:
             statuses['flightData'] = dict(status='unavailable', source='AeroDataBox',
                 sourceUrl='https://aerodatabox.com/docs', fetchedAt=None, error=safe_error(exc))
@@ -653,7 +677,12 @@ class SkyDeckHandler(SimpleHTTPRequestHandler):
         if path == '/api/health':
             self.send_json(health_payload(self.server))
         elif path == '/api/dashboard':
-            self.send_json(self.server.dashboard_service.dashboard())
+            # A non-simple header prevents cross-origin pages from spending local
+            # API allowance via image/navigation requests. No CORS proxy exists.
+            authorized = (self.headers.get('X-Sky-Deck-Client') == 'tv'
+                          and self.headers.get('Sec-Fetch-Site', 'none') in ('same-origin', 'none'))
+            lookups = flight_lookup_request(urllib.parse.urlsplit(self.path).query, authorized)
+            self.send_json(self.server.dashboard_service.dashboard(flight_lookup_ids=lookups))
         elif path.startswith('/api/map/imagery/'):
             variant = path[len('/api/map/imagery/'):]
             try:

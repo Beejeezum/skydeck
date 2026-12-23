@@ -77,6 +77,28 @@ class FlightDataIntegrationTests(unittest.TestCase):
         self.assertEqual(health['sources']['flightData']['status'], 'current')
         self.assertEqual(health['sources']['aircraft']['status'], 'current')
 
+    def test_paid_focus_retains_regional_scope(self):
+        calls = []
+        def flights(rows, ids, lookup_ids=None):
+            calls.append((list(ids), lookup_ids))
+            return rows, {'status': 'unconfirmed'}
+        service = self.service(flights)
+        with patch.object(companion.time, 'time', return_value=NOW):
+            service.dashboard(flight_lookup_ids=[])
+            service.dashboard(flight_lookup_ids=['abc001'])
+            service.dashboard(flight_lookup_ids='auto')
+        self.assertEqual(calls, [(['abc001'], []), (['abc001'], ['abc001']), (['abc001'], ['abc001'])])
+
+    def test_lookup_query_requires_local_app_and_one_valid_focus(self):
+        query = 'flightView=aircraft&focus=ABC123'
+        self.assertEqual(companion.flight_lookup_request(query), [])
+        self.assertEqual(companion.flight_lookup_request(query, True), ['abc123'])
+        self.assertEqual(companion.flight_lookup_request('flightView=aircraft', True), 'auto')
+        for invalid in ('', 'flightView=none&focus=abc123', 'flightView=aircraft&focus=../secret',
+                        'flightView=aircraft&focus=abc123&focus=def456',
+                        'flightView=aircraft&flightView=none&focus=abc123'):
+            self.assertEqual(companion.flight_lookup_request(invalid, True), [])
+
     def test_provider_failure_cannot_leak_secret_or_mutate_positions(self):
         def failed(rows, ids):
             rows[0]['seenSeconds'] = 0

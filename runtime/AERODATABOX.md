@@ -19,4 +19,8 @@ ADS-B supplies positions. Route matching must select the current dated flight fo
 
 Provider data is cached only as needed for this feature and deleted within the standard **seven-day** maximum. No permanent route database, raw-data redistribution or public API-key proxy is included. [AeroDataBox terms](https://aerodatabox.com/terms).
 
-This connector is installed in the local source. Paid live matching remains unverified until a valid key is configured. Saving a key does not deploy the app, install services or change the Pi.
+This connector is installed in the local source. Live current-flight matching has been verified locally; each runtime still needs its own private key. Saving a key does not deploy the app, install services or change the Pi.
+
+New paid lookups follow the visible selected aircraft. Other fresh regional flights retain qualified cached routes for the Connections view. Weather/NASA modes, hidden tabs and plain dashboard/health reads do not request new paid work. The app header and a single validated focus identifier are required.
+
+Provider UTC-labelled fields accept the observed offset-free minute format as UTC; generic caller timestamps still require an offset. A zero adjusted-altitude placeholder can fall back to valid positive pressure altitude. Old positions, conflicting identities, ambiguous trips and ground reports remain excluded.

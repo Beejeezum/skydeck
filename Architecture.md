@@ -42,3 +42,7 @@ NWS hourly forecasts cache for 15 minutes. NOAA cloud stills and NASA discovery 
 Desktop checks do not establish actual Pi/TV or physical Buffalo behavior. Deployment requires a supported browser/runtime and tested controller-only launch/return path. The older Pi installation remains unchanged.
 
 Local Mac/Pi operation needs no Netlify account. The current browser depends on the local loopback Python data/image routes; a public static deployment alone does not replace that companion.
+
+The TV presentation loads `flight-cinema.js` and `flight-cinema.css` after the base assets. Ordinary labels use a 20 px floor on the Mac preview and reach 24 px at 1920×1080; airport codes and primary measurements are larger. Only photographic attribution stays at 12 px. Journey uses a dark palette after sunset. The three views use current source records, never sample padding.
+
+Paid lookup scheduling follows the visible aircraft. Cached validated routes remain available for other fresh regional records, enabling the connections view. Weather, NASA and hidden browser tabs do not enqueue new paid lookups. A same-origin app header is required to request paid work; read-only dashboard and health checks do not spend units. Returning to a visible tab refreshes its data immediately.

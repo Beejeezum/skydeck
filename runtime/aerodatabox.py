@@ -25,6 +25,7 @@ KEY_ENV='SKY_DECK_AERODATABOX_KEY'
 KEY_NAME='aerodatabox-key.txt'
 DAILY_LIMIT,MONTHLY_LIMIT,REQUESTS_PER_MINUTE=500,16000,6
 MAX_PENDING,MAX_CACHE,CACHE_SECONDS,ERROR_SECONDS=12,256,300,600
+MIN_SUCCESS_REFRESH_SECONDS=60
 MAX_RESPONSE=2*1024*1024
 ACTIVE_STATUSES=('EnRoute','Departed','Approaching')
 PAUSE_HTTP={401,402,403}
@@ -38,6 +39,18 @@ def timestamp(value):
     try:
         value=datetime.fromisoformat(value.replace('Z','+00:00'))
         return value.timestamp() if value.tzinfo is not None else None
+    except (ValueError,OverflowError):return None
+
+def provider_utc_timestamp(value):
+    """Parse only provider fields explicitly documented as UTC.
+
+    AeroDataBox also returns offset-free UTC values at minute precision.
+    Generic dashboard/caller timestamps continue to require an offset.
+    """
+    aware=timestamp(value)
+    if aware is not None:return aware
+    if not isinstance(value,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?',value):return None
+    try:return datetime.fromisoformat(value).replace(tzinfo=timezone.utc).timestamp()
     except (ValueError,OverflowError):return None
 
 def number(value):
@@ -224,12 +237,30 @@ def candidate_key(row,now,zone):
 
 def mapping(value):return value if isinstance(value,dict) else {}
 
+def request_priority(row):
+    """Rank new work only; an already waiting aircraft keeps its queue place."""
+    call=callsign(row.get('callsign')) or ''
+    operator=mapping(row.get('operator'))
+    name=clean(operator.get('name'))
+    source=clean(operator.get('sourceUrl'),500)
+    military=bool(row.get('military') or row.get('isMilitary'))
+    if name and re.search(r'\b(army|navy|military|air force|usaf|marines)\b',name,re.I):military=True
+    tail_number=bool(re.fullmatch(r'N[0-9]{1,5}[A-Z]{0,2}',call))
+    commercial=bool(re.fullmatch(r'[A-Z]{2,3}[0-9][A-Z0-9]{0,5}',call)) and not tail_number and not military
+    sourced=False
+    if name and source:
+        try:
+            parsed=urllib.parse.urlsplit(source)
+            sourced=parsed.scheme=='https' and bool(parsed.hostname) and not parsed.username and not parsed.password
+        except ValueError:pass
+    return 0 if commercial and sourced else 1 if commercial else 2
+
 def movement_time(movement):
     if not isinstance(movement,dict):return None
     for kind in ('runwayTime','revisedTime','scheduledTime'):
         contract=movement.get(kind)
         if isinstance(contract,dict):
-            instant=timestamp(contract.get('utc'))
+            instant=provider_utc_timestamp(contract.get('utc'))
             if instant is not None:return instant,kind
     return None
 
@@ -273,7 +304,7 @@ def position_consistent(location,row,observer):
     if speed is None:speed=number(mapping(location.get('groundSpeed')).get('kt'))
     if speed is None:speed=650
     if not 0<=speed<=800:return False
-    delta=abs((timestamp(row.get('observedAt')) or 0)-(timestamp(location.get('reportedAtUtc')) or 0))
+    delta=abs((timestamp(row.get('observedAt')) or 0)-(provider_utc_timestamp(location.get('reportedAtUtc')) or 0))
     allowed=3+max(100,speed)*delta/3600
     return math.hypot(px-east,py-north)<=allowed
 
@@ -290,9 +321,11 @@ def select_current_flight(payload,row,key,now,observer=None):
         if flight.get('codeshareStatus') not in ('IsOperator','Unknown') or flight.get('status') not in ACTIVE_STATUSES:continue
         if not isinstance(location,dict):continue
         lat,lon=number(location.get('lat')),number(location.get('lon'))
-        reported=timestamp(location.get('reportedAtUtc'))
-        height=number(mapping(location.get('altitude')).get('feet'))
-        if height is None:height=number(mapping(location.get('pressureAltitude')).get('feet'))
+        reported=provider_utc_timestamp(location.get('reportedAtUtc'))
+        heights=(number(mapping(location.get(name)).get('feet')) for name in ('altitude','pressureAltitude'))
+        # QNH-adjusted altitude may be a zero placeholder while pressure altitude
+        # correctly reports the airborne aircraft. Require one valid positive value.
+        height=next((value for value in heights if value is not None and 0<value<=100000),None)
         if lat is None or lon is None or not -90<=lat<=90 or not -180<=lon<=180:continue
         if reported is None or not -5<=now-reported<CACHE_SECONDS or height is None or not 0<height<=100000:continue
         spatial=position_consistent(location,row,observer)
@@ -302,7 +335,7 @@ def select_current_flight(payload,row,key,now,observer=None):
         if dep is None or arr is None or not 0<arr[0]-dep[0]<=24*3600:continue
         if not now-24*3600<=dep[0]<=now+120 or not arr[0]>=now-600:continue
         if key[1] not in local_dates(departure)|local_dates(arrival):continue
-        updated=timestamp(flight.get('lastUpdatedUtc'))
+        updated=provider_utc_timestamp(flight.get('lastUpdatedUtc'))
         if updated is None or updated>now+30:continue
         origin,destination=airport(departure),airport(arrival)
         flight_number=clean(flight.get('number'),20)
@@ -340,13 +373,13 @@ class AeroDataBox:
         self.zone=ZoneInfo(self.environ.get('SKY_DECK_TIME_ZONE','America/New_York'))
         self.ledger=UsageLedger(self.state,clock)
         self._lock=threading.RLock();self._worker=None;self._pending=OrderedDict();self._inflight=set()
-        self._cache=OrderedDict();self._wanted={};self._tag=None;self._error=None;self._usage={};self._configured=False;self._defer_until=0
+        self._cache=OrderedDict();self._wanted={};self._lookup_keys=set();self._tag=None;self._error=None;self._usage={};self._configured=False;self._defer_until=0
     def _credential(self):
         key=read_key(self.state,self.environ)
         tag=hashlib.sha256(key.encode()).hexdigest() if key else None
         with self._lock:
             if tag!=self._tag:
-                self._cache.clear();self._pending.clear();self._wanted.clear();self._error=None;self._defer_until=0;self._tag=tag
+                self._cache.clear();self._pending.clear();self._wanted.clear();self._lookup_keys.clear();self._error=None;self._defer_until=0;self._tag=tag
             self._configured=bool(key)
         return key,tag
     def _due(self,key,now):
@@ -397,18 +430,35 @@ class AeroDataBox:
                         now=self.clock()
                         if attempted and error!='provider-rate-limited':
                             self._cache.pop(key,None)
-                            self._cache[key]=dict(value=result,attemptedAt=now,nextAt=now+(CACHE_SECONDS if result else ERROR_SECONDS))
+                            next_at=now+ERROR_SECONDS
+                            if result:
+                                expires=timestamp(result['route'].get('expiresAt')) or now
+                                # Provider positions can already be several minutes old.
+                                # Retry at expiry, with a one-minute floor for almost-stale data.
+                                next_at=max(now+MIN_SUCCESS_REFRESH_SECONDS,min(now+CACHE_SECONDS,expires))
+                            self._cache[key]=dict(value=result,attemptedAt=now,nextAt=next_at)
                             while len(self._cache)>MAX_CACHE:self._cache.popitem(last=False)
                         if defer:self._defer_until=max(self._defer_until,now+defer)
+                        if error in ('request-rate-limited','usage-ledger-busy','provider-rate-limited'):
+                            # A deferred lookup has not earned a negative cache entry.
+                            # Keep it and the remaining FIFO ahead of newly arriving work.
+                            self._pending=OrderedDict.fromkeys(([key] if key in self._lookup_keys else [])+list(self._pending))
+                            while len(self._pending)>MAX_PENDING:self._pending.popitem(last=True)
                         self._error=error
                         if usage:self._usage=usage
                         if error=='authentication-or-billing-paused':
                             for entry in self._cache.values():entry['value']=None
                             self._pending.clear()
-                    if error in ('request-rate-limited','usage-budget-exhausted','invalid-usage-ledger','missing-usage-ledger','usage-ledger-busy','authentication-or-billing-paused','provider-rate-limited'):
+                    if error in ('usage-budget-exhausted','invalid-usage-ledger','missing-usage-ledger','authentication-or-billing-paused'):
                         self._pending.clear()
             if error in ('request-rate-limited','usage-budget-exhausted','invalid-usage-ledger','missing-usage-ledger','usage-ledger-busy','authentication-or-billing-paused','provider-rate-limited'):return
-    def enrich(self,rows,selected_ids):
+    def enrich(self,rows,selected_ids,lookup_ids=None):
+        """Retain selected regional routes; only focused lookup IDs may spend units.
+
+        None keeps the legacy all-selected behavior; [] permits cache attachment
+        without new lookups. An already inflight response may finish for any
+        still-selected aircraft even after the focus changes.
+        """
         result=copy.deepcopy(rows);now=self.clock();by_id={}
         for row in result:
             for field in ('route','operator'):
@@ -421,14 +471,16 @@ class AeroDataBox:
         try:self._credential()
         except (OSError,Blocked):
             config_error='invalid-key'
-            with self._lock:self._configured=False;self._cache.clear();self._pending.clear();self._wanted.clear()
+            with self._lock:self._configured=False;self._cache.clear();self._pending.clear();self._wanted.clear();self._lookup_keys.clear()
         selected=list(dict.fromkeys(str(value) for value in selected_ids));wanted={};matched=0
+        lookup_identifiers=set(selected if lookup_ids is None else (str(value) for value in lookup_ids))
         with self._lock:
             for identifier in selected:
                 row=by_id.get(identifier)
                 key=candidate_key(row,now,self.zone) if row is not None else None
                 if key is not None:wanted[key]=row
             self._wanted=copy.deepcopy(wanted)
+            self._lookup_keys={key for key,row in wanted.items() if str(row.get('id') or '') in lookup_identifiers}
             for key,entry in self._cache.items():
                 value=entry.get('value')
                 if key not in wanted or (value is not None and (timestamp(value['route'].get('expiresAt')) or 0)<=now):entry['value']=None
@@ -439,8 +491,9 @@ class AeroDataBox:
                         if field in value:row[field]=value[field]
                     matched+=1
             if self._configured and not config_error:
-                existing=[key for key in self._pending if key in wanted and self._due(key,now) and key not in self._inflight]
-                desired=[key for key in wanted if self._due(key,now) and key not in self._inflight]
+                existing=[key for key in self._pending if key in self._lookup_keys and self._due(key,now) and key not in self._inflight]
+                desired=[key for key in wanted if key in self._lookup_keys and self._due(key,now) and key not in self._inflight]
+                desired.sort(key=lambda key:request_priority(wanted[key]))
                 self._pending=OrderedDict.fromkeys(list(dict.fromkeys(existing+desired))[:MAX_PENDING])
                 if self._pending and now>=self._defer_until and not(self._worker and self._worker.is_alive()):
                     self._worker=threading.Thread(target=self._run,name='aerodatabox-current-trip',daemon=True);self._worker.start()
@@ -465,4 +518,4 @@ def engine():
         if _singleton is None:_singleton=AeroDataBox()
         return _singleton
 
-def enrich_aircraft(rows,selected_ids):return engine().enrich(rows,selected_ids)
+def enrich_aircraft(rows,selected_ids,lookup_ids=None):return engine().enrich(rows,selected_ids,lookup_ids)

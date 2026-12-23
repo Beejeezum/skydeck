@@ -1,0 +1,360 @@
+/* Sky Deck TV edition. Load after ambient.css; no provider data lives here. */
+:root {
+  --tv-ink: #101918;
+  --tv-paper: #f6f3eb;
+  --tv-muted: #d4dcd6;
+  --tv-signal: #f38360;
+  --tv-paper-signal: #a83f2b;
+  --tv-safe: 5vw;
+  --tv-label: clamp(20px, 1.25vw, 28px);
+  --tv-body: clamp(22px, 1.75vw, 36px);
+  --tv-secondary: clamp(24px, 1.85vw, 38px);
+  --tv-figure: clamp(36px, 2.45vw, 56px);
+  --tv-headline: clamp(64px, 6vw, 128px);
+  --tv-rule: #ffffff48;
+  --tv-flight-band: 32%;
+}
+
+body { font-family: 'IBM Plex Sans', Arial, sans-serif; font-size: var(--tv-body); }
+button:focus-visible, a:focus-visible { outline: 4px solid var(--tv-signal); outline-offset: 7px; }
+
+/* A consistent hierarchy replaces the earlier desktop-sized captions. */
+.story { left: var(--tv-safe); top: 10%; width: 59%; }
+.story-intro,
+body[data-scene="aircraft"] .story-intro {
+  font-size: var(--tv-label); line-height: 1.3; letter-spacing: .04em; gap: 1.1vw;
+}
+.story-intro #storyCounter { font-size: 1em; }
+h1,
+.story.long-title h1 {
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+  font-size: var(--tv-headline); font-weight: 500; line-height: 1.02;
+  letter-spacing: -.045em; max-width: 100%; margin: 2.1vh 0 2vh;
+  overflow-wrap: normal; text-wrap: balance;
+}
+.story.long-title h1 { font-size: clamp(58px, 5vw, 108px); }
+.story-subtitle {
+  font-size: var(--tv-secondary); line-height: 1.35; max-width: 100%; color: var(--tv-paper);
+}
+.annotation { right: var(--tv-safe); top: 29%; width: 27%; gap: 1.2vw; }
+.annotation-line { flex-basis: 2.2vw; margin-top: .9em; }
+.annotation-label { font-size: var(--tv-label); line-height: 1.25; letter-spacing: .06em; color: var(--tv-signal); margin-bottom: 1.3vh; }
+.annotation p { font-size: var(--tv-body); line-height: 1.42; max-width: 27ch; }
+.wayfinding-label { font-size: var(--tv-label); line-height: 1.3; }
+.wayfinding p { font-size: var(--tv-secondary); line-height: 1.3; }
+.fact dt { font-size: var(--tv-label); }
+.fact dd { font-size: var(--tv-figure); }
+.fact dd.compact { font-size: var(--tv-secondary); }
+
+/* Source/time is readable; only photographic attribution is intentionally tiny. */
+.provenance {
+  left: var(--tv-safe); right: var(--tv-safe); bottom: 4.2%; z-index: 6;
+  font-size: var(--tv-label); line-height: 1.35; gap: 1.3vw;
+}
+.data-provenance { max-width: 87%; gap: 1.1vw; align-items: baseline; }
+.source-state { font-size: 1em; letter-spacing: .045em; color: var(--tv-signal); }
+#photoKind { display: none; }
+#photoCredit, .map-credit, .weather-mood-credit {
+  font-size: 12px; line-height: 1.35; color: #fff; opacity: .92;
+  right: 1.6vw; bottom: 1.5vh; max-width: 45vw; text-align: right;
+  text-shadow: 0 1px 4px #000;
+}
+
+/* Weather: a compact, generously typeset briefing; six real hours remain visible. */
+body[data-scene="weather"] .story { top: 8%; width: 75%; }
+body[data-scene="weather"] h1,
+body[data-scene="weather"] .story.long-title h1 {
+  font-size: clamp(64px, 5.4vw, 116px); line-height: 1.04;
+  margin: 1.8vh 0 1.5vh; max-width: 100%;
+}
+body[data-scene="weather"] .story-subtitle { font-size: var(--tv-secondary); max-width: 100%; }
+body[data-scene="weather"] .weather-timeline {
+  top: 34%; bottom: auto; left: var(--tv-safe); right: auto; width: 63%;
+  padding: 0; border: 0; display: block;
+}
+.weather-current { gap: 1.7vw; margin-bottom: 3.2vh; align-items: center; }
+.weather-current-icon { width: clamp(68px, 5.2vw, 112px); height: clamp(68px, 5.2vw, 112px); }
+.weather-current-temperature { font-size: clamp(82px, 6.5vw, 140px); line-height: .96; font-variant-numeric: tabular-nums; }
+.weather-current-copy { max-width: 66%; gap: .8vh; }
+.weather-current-label, .weather-hours-label { font-size: var(--tv-label); line-height: 1.3; letter-spacing: .035em; }
+.weather-current-copy strong { font-size: clamp(28px, 2vw, 42px); line-height: 1.2; font-weight: 500; }
+.weather-current-wind { font-size: var(--tv-label); line-height: 1.3; }
+.weather-hours-label { margin-bottom: 1.8vh; }
+.weather-hours { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.15vw; padding-top: 1.8vh; border-top-color: #ffffff80; }
+.weather-hour { margin: 0; padding: 0 1vw 0 0; min-width: 0; }
+.weather-hour time { display: block; font-size: var(--tv-label); line-height: 1.25; white-space: normal; }
+.weather-hour-icon { width: clamp(42px, 3.2vw, 68px); height: clamp(42px, 3.2vw, 68px); margin: 1.3vh 0 1.2vh; }
+.weather-hour strong { font-size: clamp(36px, 2.8vw, 60px); line-height: 1.1; margin: 0 0 .8vh; font-variant-numeric: tabular-nums; }
+.weather-hour small { font-size: var(--tv-label); line-height: 1.3; margin: 0; color: var(--tv-paper); }
+.weather-hour p { display: none; }
+body[data-scene="weather"] .annotation { top: 44%; right: var(--tv-safe); left: auto; bottom: auto; width: 23%; }
+body[data-scene="weather"] .annotation p { font-size: var(--tv-body); line-height: 1.42; }
+body[data-scene="weather"] .reading-shade,
+body[data-scene="weather"].weather-mood-playing .reading-shade {
+  background: linear-gradient(90deg, #07100ee8 0%, #07100e99 55%, #07100e33 100%), linear-gradient(0deg, #07100ed9 0, transparent 70%);
+}
+
+/* NASA, satellite and night all share the same readable editorial scale. */
+body[data-scene="space"] .story,
+body[data-scene="satellite"] .story { top: 10%; width: 60%; }
+body[data-scene="space"] h1,
+body[data-scene="satellite"] h1,
+body[data-scene="space"] .story.long-title h1,
+body[data-scene="satellite"] .story.long-title h1 { font-size: clamp(60px, 5.3vw, 116px); line-height: 1.03; max-width: 100%; }
+body[data-scene="space"] .story-subtitle,
+body[data-scene="satellite"] .story-subtitle { font-size: var(--tv-secondary); max-width: 100%; }
+body[data-scene="space"] .annotation,
+body[data-scene="satellite"] .annotation { left: auto; right: var(--tv-safe); top: 31%; bottom: auto; width: 27%; }
+body[data-scene="space"] .annotation p,
+body[data-scene="satellite"] .annotation p { font-size: var(--tv-body); line-height: 1.42; }
+body[data-scene="space"] .reading-shade,
+body[data-scene="satellite"] .reading-shade {
+  background: linear-gradient(90deg, #080d14b3, #080d1466 52%, #080d1455 100%), linear-gradient(0deg, #050a0ed9, transparent 45%);
+}
+body[data-scene="night"] .story { top: 10%; width: 60%; }
+body[data-scene="night"] .annotation { top: 32%; width: 27%; }
+body[data-scene="night"] .wayfinding { bottom: 17%; right: var(--tv-safe); max-width: 46%; }
+body[data-scene="night"] .wayfinding svg { width: clamp(64px, 5.5vw, 118px); height: clamp(64px, 5.5vw, 118px); }
+body[data-scene="night"] .wayfinding p { font-size: clamp(28px, 2.25vw, 48px); }
+
+/* Look outside. The map geometry must use a matching 68% viewport height. */
+body[data-scene="aircraft"] { color: var(--tv-paper); }
+body[data-scene="aircraft"][data-flight-state="featured"] .flight-map { height: 68%; bottom: auto; }
+body[data-scene="aircraft"] .story { top: 6.5%; width: 57%; }
+body[data-scene="aircraft"] h1,
+body[data-scene="aircraft"] .story.long-title h1 {
+  font-family: 'IBM Plex Sans', Arial, sans-serif; font-weight: 500;
+  font-size: clamp(64px, 5.5vw, 118px); line-height: 1.02; letter-spacing: -.045em;
+  margin: 1.6vh 0 1.8vh; max-width: 100%;
+}
+body[data-scene="aircraft"] .story-subtitle { font-size: var(--tv-secondary); max-width: 100%; line-height: 1.3; }
+body[data-scene="aircraft"][data-traffic-view="regional"] .map-caption {
+  right: 10vw; left: auto; top: 4.5%; max-width: 37%; font-size: var(--tv-label);
+  line-height: 1.3; color: var(--tv-paper); text-align: right; letter-spacing: 0;
+}
+.aerial-plane-label, .aerial-origin text, .aerial-compass text { font-size: var(--tv-label); }
+.aerial-origin { opacity: .9; }
+.aerial-compass { opacity: .9; }
+.aerial-plane.selected image { width: 40px; height: 40px; x: -20px; y: -20px; }
+.aerial-plane-label { stroke-width: 5px; }
+.flight-feature {
+  height: var(--tv-flight-band); padding: 2.3vh var(--tv-safe) 5.2vh;
+  grid-template-columns: 22% minmax(0, 1fr) 29%; column-gap: 2.6vw;
+  align-items: center; background: var(--tv-ink); border-top: 1px solid #ffffff52;
+}
+.flight-feature[data-has-model="false"] { grid-template-columns: minmax(0, 1fr) 35%; column-gap: 4vw; }
+.flight-model { gap: .7vh; }
+.flight-model img { height: 15vh; max-height: 180px; }
+.flight-model figcaption { font-size: 12px; line-height: 1.3; gap: .2vh; }
+.flight-model figcaption a { overflow-wrap: anywhere; }
+.flight-operator { font-size: var(--tv-label); line-height: 1.3; margin: 0 0 .6vh; color: var(--tv-signal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flight-identity h2 { font-family: 'IBM Plex Sans', Arial, sans-serif; font-size: clamp(30px, 2.2vw, 48px); font-weight: 500; line-height: 1.15; letter-spacing: -.025em; margin: 0 0 1vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flight-route { display: block; margin: 0; }
+.flight-route-label { display: block; max-width: none; font-size: var(--tv-label); line-height: 1.25; margin-bottom: .65vh; color: #ccd8cf; }
+.flight-journey { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 1.2vw; align-items: start; }
+.flight-airport { display: flex; flex-direction: column; gap: .5vh; min-width: 0; max-width: none; }
+.flight-airport b { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: clamp(40px, 2.9vw, 64px); line-height: 1; font-weight: 600; }
+.flight-airport small { font-size: clamp(20px, 1.55vw, 34px); line-height: 1.15; color: var(--tv-paper); white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.flight-route-arrow { font-size: clamp(30px, 2vw, 44px); line-height: 1.1; color: var(--tv-signal); }
+.flight-fact { display: none; }
+body[data-scene="aircraft"] .flight-feature .facts-rail {
+  display: grid; grid-template-columns: 1fr; gap: 1.6vh; align-self: center;
+  position: static; width: auto; max-width: none; padding: 0; margin: 0; border: 0;
+}
+body[data-scene="aircraft"] .flight-feature .fact {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.2vw; align-items: baseline;
+  margin: 0; padding: 0; min-width: 0; max-width: none;
+}
+body[data-scene="aircraft"] .flight-feature .fact dt { font-size: var(--tv-label); line-height: 1.25; margin: 0; color: #d4ded6; }
+body[data-scene="aircraft"] .flight-feature .fact dd,
+body[data-scene="aircraft"] .flight-feature .fact dd.compact { font-size: var(--tv-figure); line-height: 1.15; color: var(--tv-paper); white-space: nowrap; margin: 0; }
+body[data-scene="aircraft"] .provenance { bottom: 1.9vh; font-size: var(--tv-label); }
+body[data-scene="aircraft"] .data-provenance { max-width: 86%; }
+body[data-scene="aircraft"][data-flight-state="featured"] .control-hud { bottom: 34%; }
+
+/* The two cinematic flight views replace, rather than cover, the regional UI. */
+#flightCinema { position: absolute; inset: 0; z-index: 4; color: var(--tv-paper); background: var(--tv-ink); }
+body:not([data-scene="aircraft"]) #flightCinema,
+body[data-aircraft-view="spotter"] #flightCinema { display: none; }
+body[data-scene="aircraft"][data-aircraft-view="journey"] #story,
+body[data-scene="aircraft"][data-aircraft-view="connections"] #story,
+body[data-scene="aircraft"][data-aircraft-view="journey"] #flightMap,
+body[data-scene="aircraft"][data-aircraft-view="connections"] #flightMap,
+body[data-scene="aircraft"][data-aircraft-view="journey"] #flightFeature,
+body[data-scene="aircraft"][data-aircraft-view="connections"] #flightFeature,
+body[data-scene="aircraft"][data-aircraft-view="journey"] #annotation,
+body[data-scene="aircraft"][data-aircraft-view="connections"] #annotation,
+body[data-scene="aircraft"][data-aircraft-view="journey"] #wayfinding,
+body[data-scene="aircraft"][data-aircraft-view="connections"] #wayfinding,
+body[data-scene="aircraft"][data-aircraft-view="journey"] #mapCredit,
+body[data-scene="aircraft"][data-aircraft-view="connections"] #mapCredit { display: none !important; }
+body[data-scene="aircraft"][data-aircraft-view="journey"] #flightCinema { background: var(--tv-paper); color: var(--tv-ink); }
+body[data-scene="aircraft"][data-aircraft-view="journey"] .data-provenance { color: #34443d; }
+body[data-scene="aircraft"][data-aircraft-view="journey"] .source-state { color: var(--tv-paper-signal); }
+.fc-journey, .fc-connections {
+  width: 100%; height: 100%; min-height: 0; padding: 5vh var(--tv-safe) 12vh;
+  display: flex; flex-direction: column; gap: 2.1vh; overflow: hidden;
+}
+.fc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 2vw; font-size: var(--tv-label); line-height: 1.3; }
+.fc-kicker { letter-spacing: .07em; font-weight: 500; margin: 0; }
+.fc-identity { font-size: var(--tv-label); line-height: 1.3; text-align: right; max-width: 54%; margin: 0; }
+h1.fc-title {
+  font-family: 'IBM Plex Sans', Arial, sans-serif; font-size: clamp(58px, 5vw, 108px);
+  line-height: 1.04; letter-spacing: -.045em; font-weight: 500; max-width: 100%; margin: 0;
+}
+.fc-journey h1.fc-title { font-size: clamp(42px, 3.8vw, 82px); }
+.fc-airports { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4vw; margin-top: .8vh; }
+.fc-endpoint { min-width: 0; }
+.fc-destination { text-align: right; }
+.fc-label { display: block; font-size: var(--tv-label); line-height: 1.3; letter-spacing: .06em; margin: 0; color: inherit; opacity: .76; }
+.fc-airport-code { display: block; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: clamp(124px, 12vw, 244px); line-height: .88; letter-spacing: -.02em; font-weight: 600; margin: 1vh 0 1.4vh; }
+.fc-city { font-size: clamp(28px, 2.3vw, 50px); line-height: 1.15; margin: 0 0 .7vh; font-weight: 500; }
+.fc-airport-name { font-size: var(--tv-label); line-height: 1.3; max-width: 30ch; margin: 0; opacity: .76; }
+.fc-destination .fc-airport-name { margin-left: auto; }
+.fc-route-arrow { font-size: clamp(42px, 4vw, 88px); color: var(--tv-paper-signal); flex-shrink: 0; }
+.fc-stage { display: block; width: 100%; min-width: 0; overflow: visible; }
+.fc-journey-arc { flex: 1 1 110px; min-height: 72px; max-height: 18vh; }
+.fc-arc-line { fill: none; stroke: #b5bcb5; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.fc-arc-dot { fill: var(--tv-paper-signal); stroke: none; }
+.fc-time-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3vw; padding-top: 2vh; border-top: 1px solid #17201e4d; }
+.fc-time { min-width: 0; }
+.fc-time:last-child { text-align: right; }
+.fc-value { display: block; font-size: clamp(30px, 2.3vw, 50px); line-height: 1.2; margin-top: .7vh; font-weight: 500; font-variant-numeric: tabular-nums; }
+.fc-time:last-child .fc-value { color: var(--tv-paper-signal); }
+.fc-caption { font-size: var(--tv-label); line-height: 1.35; margin: 0; opacity: .8; letter-spacing: 0; }
+.fc-network { display: grid; grid-template-columns: 24% minmax(0, 1fr) 24%; gap: 1.5vw; min-height: 290px; flex: 1; align-items: stretch; }
+.fc-connections h1.fc-title { font-size: clamp(54px, 4.8vw, 104px); }
+.fc-nodes { display: grid; grid-template-rows: repeat(var(--fc-node-count, 1), minmax(0, 1fr)); min-width: 0; }
+.fc-destinations { text-align: right; }
+.fc-node { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.fc-node-code.fc-airport-code { font-size: clamp(72px, 6.5vw, 136px); line-height: .9; margin: 0 0 .5vh; }
+.fc-node-city { font-size: clamp(24px, 1.85vw, 40px); line-height: 1.18; margin: 0 0 .5vh; }
+.fc-node-count { font-size: var(--tv-label); line-height: 1.25; color: #c8d4cb; margin: 0; }
+.fc-node.fc-is-selected .fc-node-code { color: var(--tv-signal); }
+.fc-flows { height: 100%; min-height: 290px; align-self: stretch; }
+.fc-flow { fill: none; stroke: #7d9388; stroke-opacity: .55; stroke-linecap: round; }
+.fc-flow.fc-is-selected { stroke: var(--tv-signal); stroke-opacity: 1; }
+.fc-snapshot-note { padding-top: 2vh; border-top: 1px solid var(--tv-rule); }
+.fc-connections .fc-time-row { border-top-color: var(--tv-rule); }
+.fc-connections .fc-value { color: var(--tv-paper); }
+
+/* Every interactive surface uses the same distance-readable hierarchy. */
+.control-hud { padding: 1.7vh 2vw; font-size: var(--tv-label); gap: 1.4vw; line-height: 1.35; max-width: 90vw; flex-wrap: wrap; white-space: normal; background: #101918f5; }
+.control-hud .hud-mode { font-size: 1em; }
+.panel { width: 58%; min-width: 650px; padding: 5vh 4vw; background: var(--tv-paper); color: var(--tv-ink); scrollbar-color: #75877c transparent; }
+.panel.wide { width: 76%; max-width: 1500px; }
+.panel h2 { font-family: 'IBM Plex Sans', Arial, sans-serif; font-size: clamp(56px, 4.8vw, 104px); font-weight: 500; line-height: 1.05; letter-spacing: -.04em; margin-bottom: 2.8vh; }
+.panel .panel-kicker { font-size: var(--tv-label); line-height: 1.3; letter-spacing: .07em; }
+.panel .panel-copy { font-size: var(--tv-secondary); line-height: 1.4; max-width: 44ch; }
+.menu-row, .sky-object-list .menu-row { padding: 2vh 1.3vw; font-size: clamp(30px, 2.2vw, 48px); line-height: 1.2; min-height: 85px; gap: 1.5vw; }
+.menu-row small, .sky-object-list .menu-row small { font-size: var(--tv-label); line-height: 1.35; margin-top: .8vh; }
+.menu-row.selected { background: var(--tv-ink); border-left: 5px solid var(--tv-signal); padding-left: calc(1.3vw - 5px); }
+.menu-row.selected:before { display: none; }
+.panel-foot, .panel .close-button, .detail-provenance { font-size: var(--tv-label); line-height: 1.5; }
+.panel .close-button { padding: .4em 0; min-height: 44px; }
+.detail-facts { gap: 3vh 3vw; }
+.detail-facts dt { font-size: var(--tv-label); line-height: 1.3; }
+.detail-facts dd { font-size: var(--tv-figure); line-height: 1.2; overflow-wrap: anywhere; }
+.detail-story-facts li { padding: 2vh 0; font-size: var(--tv-body); line-height: 1.5; }
+.detail-provenance { overflow-wrap: anywhere; }
+.detail-flight-photo { width: min(100%, 560px); height: 26vh; max-height: 330px; }
+.calibration-heading { font-size: clamp(96px, 8vw, 172px); }
+.calibration-compass { font-size: var(--tv-secondary); }
+.toast { font-size: var(--tv-secondary); line-height: 1.4; max-width: 82%; padding: 2vh 2.5vw; }
+
+@media (max-width: 1400px) {
+  .flight-feature { grid-template-columns: 20% minmax(0, 1fr) 30%; column-gap: 2vw; }
+  .flight-feature[data-has-model="false"] { grid-template-columns: minmax(0, 1fr) 33%; }
+  .flight-model img { height: 13vh; }
+  body[data-scene="aircraft"] .flight-feature .fact { grid-template-columns: 1fr auto; gap: 1vw; }
+  .flight-identity h2 { margin-bottom: 1vh; }
+  .fc-journey, .fc-connections { gap: 1.8vh; }
+  .fc-network { grid-template-columns: 25% minmax(0, 1fr) 25%; gap: 1vw; }
+  .fc-city { font-size: 28px; }
+  .panel, .panel.wide { width: 84%; min-width: 0; }
+}
+
+@media (max-width: 1100px) {
+  body[data-scene="weather"] .story { width: 89%; }
+  body[data-scene="weather"] h1 { font-size: clamp(50px, 6vw, 66px); }
+  body[data-scene="weather"] .weather-timeline { width: 60%; top: 30%; }
+  .weather-current { gap: 1.6vw; margin-bottom: 2vh; flex-wrap: wrap; }
+  .weather-current-icon { width: 56px; height: 56px; }
+  .weather-current-temperature { font-size: 76px; }
+  .weather-current-copy { max-width: 100%; flex: 1 1 55%; }
+  .weather-current-copy strong { font-size: 26px; }
+  .weather-current-label, .weather-hours-label, .weather-hour time, .weather-hour small { font-size: 20px; }
+  .weather-hours { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 2vh; }
+  .weather-hour:nth-child(3n) { border-right: 0; }
+  .weather-hour-icon { width: 38px; height: 38px; margin: .7vh 0; }
+  .weather-hour strong { font-size: 34px; }
+  body[data-scene="weather"] .annotation { top: 36%; width: 27%; }
+  .annotation { gap: 1vw; }
+  .annotation-line { display: none; }
+  .flight-feature { grid-template-columns: 20% minmax(0, 1fr) 27%; padding-top: 1.8vh; }
+  .flight-feature[data-has-model="false"] { grid-template-columns: minmax(0, 1fr) 30%; }
+  .flight-operator { font-size: 20px; }
+  .flight-identity h2 { font-size: 28px; }
+  .flight-airport b { font-size: 38px; }
+  body[data-scene="aircraft"] .flight-feature .fact { display: block; }
+  body[data-scene="aircraft"] .flight-feature .fact dt { font-size: 20px; margin-bottom: .4vh; }
+  body[data-scene="aircraft"] .flight-feature .fact dd { font-size: 32px; }
+  body[data-scene="aircraft"] .flight-feature .facts-rail { gap: .9vh; }
+  .fc-airports { gap: 2.5vw; }
+  .fc-airport-code { font-size: clamp(96px, 12vw, 132px); }
+  .fc-top { flex-wrap: wrap; gap: .6vh; }
+  .fc-identity { max-width: 100%; text-align: left; }
+  h1.fc-title { font-size: clamp(46px, 5.8vw, 64px); }
+  .fc-journey h1.fc-title { font-size: 40px; }
+  .fc-network { grid-template-columns: 27% minmax(0, 1fr) 27%; gap: 0; }
+  .fc-node-code.fc-airport-code { font-size: 48px; }
+  .fc-node-city { font-size: 23px; }
+  .fc-node-count { font-size: 20px; }
+  .fc-caption { font-size: 20px; }
+  .fc-value { font-size: 28px; }
+  .data-provenance { display: flex; flex-wrap: wrap; max-width: 90%; gap: .2vh 1vw; }
+}
+
+@media (max-aspect-ratio: 6/5) {
+  .story, body[data-scene="space"] .story, body[data-scene="satellite"] .story, body[data-scene="night"] .story { top: 8%; width: 88%; }
+  h1, .story.long-title h1, body[data-scene="space"] h1, body[data-scene="space"] .story.long-title h1, body[data-scene="satellite"] h1, body[data-scene="satellite"] .story.long-title h1 { font-size: clamp(48px, 6.2vw, 72px); }
+  .story-subtitle, body[data-scene="space"] .story-subtitle, body[data-scene="satellite"] .story-subtitle { max-width: 100%; font-size: 24px; }
+  .annotation, body[data-scene="space"] .annotation, body[data-scene="satellite"] .annotation, body[data-scene="night"] .annotation { top: auto; left: var(--tv-safe); right: auto; bottom: 18%; width: 80%; }
+  .annotation p, body[data-scene="space"] .annotation p, body[data-scene="satellite"] .annotation p { font-size: 24px; max-width: 42ch; }
+  body[data-scene="weather"] .annotation { top: 35%; bottom: auto; left: auto; right: var(--tv-safe); width: 27%; }
+  body[data-scene="weather"] .annotation p { font-size: 22px; }
+  body[data-scene="aircraft"] .story { top: 6.5%; width: 72%; }
+  body[data-scene="aircraft"] h1, body[data-scene="aircraft"] .story.long-title h1 { font-size: clamp(48px, 6vw, 66px); }
+  body[data-scene="aircraft"] .story-subtitle { font-size: 24px; }
+  body[data-scene="aircraft"][data-traffic-view="regional"] .map-caption { top: 3%; font-size: 20px; max-width: 60%; }
+  body[data-scene="aircraft"][data-flight-state="featured"] .flight-map { height: 68%; }
+  .flight-feature { height: 32%; }
+  .flight-model img { height: 11vh; }
+  body[data-scene="night"] .wayfinding { display: flex; bottom: 13%; max-width: 85%; }
+  body[data-scene="night"] .wayfinding p { font-size: 26px; }
+  .provenance { bottom: 4%; font-size: 20px; }
+  .panel, .panel.wide { width: 100%; min-width: 0; }
+  .detail-facts { grid-template-columns: 1fr 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #flightCinema *, #flightCinema *::before, #flightCinema *::after,
+  .story, .photograph, .panel, .annotation, .wayfinding path {
+    animation: none !important; transition: none !important;
+  }
+}
+
+/* An ambient television should not flash a full paper-white page after dark. */
+body[data-scene="aircraft"][data-aircraft-view="journey"][data-flight-palette="night"] #flightCinema { background: var(--tv-ink); color: var(--tv-paper); }
+body[data-aircraft-view="journey"][data-flight-palette="night"] .data-provenance { color: var(--tv-paper); }
+body[data-aircraft-view="journey"][data-flight-palette="night"] .source-state,
+body[data-aircraft-view="journey"][data-flight-palette="night"] .fc-route-arrow,
+body[data-aircraft-view="journey"][data-flight-palette="night"] .fc-time:last-child .fc-value { color: var(--tv-signal); }
+body[data-aircraft-view="journey"][data-flight-palette="night"] .fc-arc-line { stroke: #82988a; }
+body[data-aircraft-view="journey"][data-flight-palette="night"] .fc-arc-dot { fill: var(--tv-signal); }
+body[data-aircraft-view="journey"][data-flight-palette="night"] .fc-time-row { border-top-color: var(--tv-rule); }
+
+/* Keep endpoint baselines aligned even when one airport has a longer name. */
+.fc-airports { align-items: start; }
+.fc-route-arrow { align-self: center; }
+.flight-model figcaption > span { font-size: 20px; line-height: 1.2; }

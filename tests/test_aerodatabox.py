@@ -74,6 +74,48 @@ class MatchingTests(unittest.TestCase):
     def test_utc_parser_accepts_offsets_and_space_not_naive(self):
         self.assertEqual(a.timestamp('2026-12-22 12:00:00-05:00'),NOW)
         self.assertIsNone(a.timestamp('2026-12-22 12:00:00'))
+    def test_provider_utc_fields_accept_real_minute_precision_without_offset(self):
+        expected=datetime(2026,12,23,2,32,tzinfo=timezone.utc).timestamp()
+        self.assertEqual(a.provider_utc_timestamp('2026-12-23 02:32'),expected)
+        self.assertIsNone(a.timestamp('2026-12-23 02:32'))
+        self.assertEqual(a.provider_utc_timestamp('2026-12-23T02:32:15.125'),expected+15.125)
+        self.assertEqual(a.provider_utc_timestamp('2026-12-22 21:32:00-05:00'),expected)
+        for value in ('2026-12-23','2026-12-23 25:32','2026/12/23 02:32','tomorrow',None):
+            self.assertIsNone(a.provider_utc_timestamp(value))
+    def test_naive_utc_provider_trip_matches_and_expires_from_observation(self):
+        value=flight(lastUpdatedUtc='2026-12-22 14:46')
+        value['location']['reportedAtUtc']='2026-12-22 16:59'
+        value['departure']['runwayTime']['utc']='2026-12-22 16:54'
+        value['arrival']['revisedTime']['utc']='2026-12-22 18:50'
+        result=self.match([value],observer=(0,0))
+        self.assertIsNotNone(result)
+        self.assertEqual(result['route']['departureAt'],'2026-12-22T16:54:00Z')
+        self.assertEqual(result['route']['expiresAt'],'2026-12-22T17:04:00Z')
+        self.assertEqual(result['route']['arrivalAt'],'2026-12-22T18:50:00Z')
+        value['location']['lat']=1
+        self.assertIsNone(self.match([value],observer=(0,0)))
+    def test_naive_utc_provider_old_future_and_invalid_times_still_rejected(self):
+        for reported in ('2026-12-22 16:54','2026-12-22 17:02','2026-12-22'):
+            value=flight();value['location']['reportedAtUtc']=reported
+            self.assertIsNone(self.match([value]))
+        self.assertIsNone(self.match([flight(lastUpdatedUtc='2026-12-22 17:02')]))
+        value=flight();value['departure']['runwayTime']['utc']='2026-12-22 18:00'
+        self.assertIsNone(self.match([value]))
+    def test_zero_adjusted_altitude_uses_valid_positive_pressure_altitude(self):
+        value=flight();value['location']['altitude']={'feet':0.0}
+        value['location']['pressureAltitude']={'feet':13400.0}
+        value['location']['reportedAtUtc']='2026-12-22 16:59'
+        self.assertIsNotNone(self.match([value],observer=(0,0)))
+        value['location'].pop('altitude')
+        self.assertIsNotNone(self.match([value],observer=(0,0)))
+        value['status']='Arrived'
+        self.assertIsNone(self.match([value],observer=(0,0)))
+    def test_both_invalid_or_ground_provider_altitudes_still_rejected(self):
+        for adjusted,pressure in ((0,0),(0,-5),(float('nan'),float('inf')),(100001,100002),(None,None)):
+            value=flight();value['location']['altitude']={'feet':adjusted};value['location']['pressureAltitude']={'feet':pressure}
+            self.assertIsNone(self.match([value]))
+        value=flight();value['location']['pressureAltitude']={'feet':0}
+        self.assertIsNotNone(self.match([value]))
 
 class PrivateStateTests(unittest.TestCase):
     def setUp(self):
@@ -145,11 +187,11 @@ class EngineTests(unittest.TestCase):
         value=flight(callSign='EXM'+hex_code[-3:],aircraft={'modeS':hex_code,'reg':'G-TEST'})
         value['location']['reportedAtUtc']=a.iso(self.clock[0]-5)
         return [value]
-    def step(self,rows=None):
+    def step(self,rows=None,lookup_ids=None):
         rows=rows or [self.row()];ids=[r['id'] for r in rows]
-        self.engine.enrich(rows,ids)
+        self.engine.enrich(rows,ids,lookup_ids)
         if self.engine._worker:self.engine._worker.join(3)
-        return self.engine.enrich(rows,ids)
+        return self.engine.enrich(rows,ids,lookup_ids)
     def test_reserved_current_route_and_no_route_files(self):
         result,status=self.step();self.assertTrue(result[0]['route']['verified']);self.assertEqual(status['status'],'current')
         self.assertEqual(len(self.calls),1)
@@ -228,3 +270,86 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(len(self.engine._cache),2)
         before=len(self.calls);row=dict(self.row('ABC126'),id='DEMO-1')
         result,status=self.engine.enrich([row],['DEMO-1']);self.assertEqual(len(self.calls),before)
+    def test_success_refresh_follows_provider_expiry(self):
+        original=self.fake
+        def aged(url,key):
+            value=original(url,key);value[0]['location']['reportedAtUtc']=a.iso(self.clock[0]-240)
+            return value
+        self.engine.fetcher=aged
+        result,status=self.step();entry=next(iter(self.engine._cache.values()))
+        self.assertEqual(entry['nextAt'],NOW+60)
+        self.assertEqual(a.timestamp(result[0]['route']['expiresAt']),NOW+60)
+        self.clock[0]+=61;result,status=self.step()
+        self.assertEqual(len(self.calls),2);self.assertTrue(result[0]['route']['verified'])
+    def test_almost_stale_success_has_one_minute_retry_floor(self):
+        original=self.fake
+        def aged(url,key):
+            value=original(url,key);value[0]['location']['reportedAtUtc']=a.iso(self.clock[0]-299)
+            return value
+        self.engine.fetcher=aged
+        result,status=self.step();entry=next(iter(self.engine._cache.values()))
+        self.assertEqual(entry['nextAt'],NOW+60)
+        self.assertEqual(a.timestamp(result[0]['route']['expiresAt']),NOW+1)
+        self.clock[0]+=2;result,status=self.step()
+        self.assertNotIn('route',result[0]);self.assertEqual(len(self.calls),1)
+        self.clock[0]+=58;self.step();self.assertEqual(len(self.calls),2)
+    def test_new_sourced_commercial_callsigns_precede_tail_numbers_and_military(self):
+        ga=[dict(self.row('%06X'%i),callsign='N'+str(i)) for i in range(0x100,0x106)]
+        operator=dict(name='Example Air',sourceUrl='https://api.adsbdb.com/v0/callsign/EXM123')
+        commercial=[dict(self.row('%06X'%i),operator=operator) for i in range(0x200,0x202)]
+        military=dict(self.row('000300'),operator=dict(name='US Air Force',sourceUrl=operator['sourceUrl']))
+        self.step(ga+[military]+commercial)
+        looked_up=[a.urllib.parse.urlsplit(url).path.split('/')[3] for url in self.calls]
+        self.assertEqual(looked_up[:2],['000200','000201']);self.assertEqual(len(looked_up),6)
+        self.assertEqual(a.request_priority(dict(commercial[0],operator={'name':'Unattributed Air'})),1)
+        self.assertEqual(a.request_priority(military),2)
+    def test_waiting_fifo_survives_throttle_ahead_of_new_priority_aircraft(self):
+        rows=[dict(self.row('%06X'%i),callsign='N'+str(i)) for i in range(0x100,0x108)]
+        self.step(rows);self.assertEqual(len(self.engine._pending),2)
+        self.clock[0]+=61
+        rows=[dict(row,observedAt=a.iso(self.clock[0]-2)) for row in rows]
+        priority=dict(self.row('000200'),operator=dict(name='Example Air',sourceUrl='https://api.adsbdb.com/v0/callsign/EXM200'))
+        self.step([priority]+rows)
+        looked_up=[a.urllib.parse.urlsplit(url).path.split('/')[3] for url in self.calls]
+        self.assertEqual(looked_up[6:9],['000106','000107','000200'])
+    def test_focused_lookups_retain_both_regional_current_routes(self):
+        rows=[self.row('ABC123'),self.row('ABC124')]
+        result,status=self.step(rows,[rows[0]['id']])
+        self.assertEqual(len(self.calls),1);self.assertIn('route',result[0]);self.assertNotIn('route',result[1])
+        result,status=self.step(rows,[rows[1]['id']])
+        self.assertEqual(len(self.calls),2);self.assertEqual(status['matchedCount'],2)
+        self.assertTrue(all(row['route']['verified'] for row in result))
+        result,status=self.step(rows,[])
+        self.assertEqual(len(self.calls),2);self.assertEqual(status['matchedCount'],2)
+    def test_empty_and_unknown_focus_do_not_reserve_paid_calls(self):
+        rows=[self.row()]
+        for focus in ([],['unknown'],['DEMO-1']):
+            result,status=self.step(rows,focus)
+            self.assertFalse(self.calls);self.assertFalse(self.engine._pending)
+            self.assertFalse(self.engine.ledger.path.exists())
+        self.assertEqual(len(self.engine._wanted),1)
+    def test_focus_change_prunes_waiting_work_but_inflight_can_finish(self):
+        started=threading.Event();release=threading.Event();original=self.fake
+        rows=[self.row('ABC123'),self.row('ABC124')];ids=[row['id'] for row in rows]
+        def slow(url,key):started.set();release.wait(2);return original(url,key)
+        self.engine.fetcher=slow
+        self.engine.enrich(rows,ids,ids)
+        try:
+            self.assertTrue(started.wait(.5));self.assertEqual(len(self.engine._pending),1)
+            self.engine.enrich(rows,ids,[])
+            self.assertFalse(self.engine._pending)
+        finally:release.set();self.engine._worker.join(3)
+        result,status=self.engine.enrich(rows,ids,[])
+        self.assertEqual(len(self.calls),1);self.assertIn('route',result[0]);self.assertNotIn('route',result[1])
+        self.assertEqual(status['matchedCount'],1)
+    def test_focused_lookup_cannot_bypass_auth_pause_or_daily_budget(self):
+        row=self.row();focus=[row['id']]
+        self.engine.ledger.reserve(TAG);self.engine.ledger.pause(TAG,401)
+        result,status=self.step([row],focus)
+        self.assertFalse(self.calls);self.assertEqual(status['status'],'paused')
+        self.engine.ledger.reserve(hashlib.sha256((KEY+'-new').encode()).hexdigest())
+        data=json.loads(self.engine.ledger.path.read_text());data.update(daily=500,monthly=500,lifetime=500)
+        self.engine.ledger.path.write_text(json.dumps(data))
+        self.env[a.KEY_ENV]=KEY+'-new'
+        result,status=self.step([row],focus)
+        self.assertFalse(self.calls);self.assertEqual(status['error'],'usage-budget-exhausted')
