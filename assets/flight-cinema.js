@@ -6,7 +6,7 @@
   const timezone = 'America/New_York';
   const timeFormat = new Intl.DateTimeFormat('en-US', {timeZone:timezone,hour:'numeric',minute:'2-digit',timeZoneName:'short'});
   const dateFormat = new Intl.DateTimeFormat('en-US', {timeZone:timezone,month:'short',day:'numeric'});
-  let root=null, journey=null, connections=null, lastView=null, lastSelection=null, lastSnapshot='', lastRender=-Infinity, lastElapsed=0;
+  let root=null, journey=null, connections=null, directionCue=null, lastView=null, lastSelection=null, lastSnapshot='', lastRender=-Infinity, lastElapsed=0;
 
   function text(value, limit=160) {
     return typeof value==='string' ? value.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,limit) : '';
@@ -100,7 +100,7 @@
     if(root!==supplied) {
       root=supplied; journey=node('section','fc-journey'); connections=node('section','fc-connections');
       journey.setAttribute('aria-label','Current flight journey'); connections.setAttribute('aria-label','Connections in the current nearby flight snapshot');
-      journey.hidden=true; connections.hidden=true; root.replaceChildren(journey,connections);
+      journey.hidden=true; connections.hidden=true;directionCue=node('p','fc-direction');directionCue.hidden=true;root.replaceChildren(journey,connections,directionCue);
       lastView=null; lastSelection=null; lastRender=-Infinity;
     }
     return true;
@@ -228,7 +228,7 @@
     const usable=options.active===true&&freshRecord(selected,now);
     if(!ensureRoot()) return {view:'spotter',planeDurationMs:TURN_MS};
     if(!usable) {
-      hide(root,true); hide(journey,true); hide(connections,true);
+      hide(root,true); hide(journey,true); hide(connections,true);hide(directionCue,true);directionCue.textContent='';
       if(root.dataset.view!=='spotter') root.dataset.view='spotter';
       lastView='spotter'; lastSelection=null; lastElapsed=0;
       return {view:'spotter',planeDurationMs:TURN_MS};
@@ -245,7 +245,7 @@
     const snapshot=trips.map(trip=>trip.id+'|'+trip.origin.code+'>'+trip.destination.code).sort().join('\n');
     const changed=view!==lastView||selection!==lastSelection||(view==='connections'&&snapshot!==lastSnapshot);
     hide(root,view==='spotter'); hide(journey,view!=='journey'); hide(connections,view!=='connections');
-    if(root.dataset.view!==view) root.dataset.view=view;
+    if(root.dataset.view!==view) root.dataset.view=view;const direction=text(options.direction,80);hide(directionCue,view==='spotter'||!direction);if(directionCue.textContent!==direction)directionCue.textContent=direction;
     if(view!=='spotter'&&(changed||now-lastRender>=1000||now<lastRender)) {
       if(view==='journey') renderJourney(selectedTrip,now); else renderConnections(trips,selectedTrip,now);
       lastRender=now; lastSnapshot=snapshot;

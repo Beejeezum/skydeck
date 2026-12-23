@@ -1,0 +1,21 @@
+{
+  "name": "Bootstrap Icons airplane-fill",
+  "license": "MIT",
+  "files": [
+    {
+      "file": "airplane-fill.svg",
+      "sourceUrl": "https://raw.githubusercontent.com/twbs/icons/main/icons/airplane-fill.svg",
+      "sha256": "057af990566b17cf7cdfda202ea62bada18abdbb3815e5f62da2d8e2b4051cd0",
+      "bytes": 492,
+      "modified": false
+    },
+    {
+      "file": "BOOTSTRAP-LICENSE.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/twbs/icons/main/LICENSE",
+      "sha256": "0fb3e11bd57e896c5a512afd64864d28a37de45d19835016c87ca1ad19ead969",
+      "bytes": 1093,
+      "modified": false
+    }
+  ],
+  "runtimeUse": "Unmodified silhouette path rendered in the SVG marker; reported track controls its rotation."
+}

@@ -8,3 +8,6 @@ html.legacy-tv{font-family:'DejaVu Sans',Arial,sans-serif}
 .legacy-tv .panel a,.legacy-tv .detail-provenance{overflow-wrap:break-word;word-wrap:break-word}
 @media(max-width:1400px){.legacy-tv .weather-hours{grid-column-gap:16px}}
 @media(max-aspect-ratio:6/5){.legacy-tv .fc-airports{grid-column-gap:3vw}.legacy-tv .fc-network{grid-column-gap:2vw}}
+
+/* This static OFL face also works on Chromium60; no variable-font dependency. */
+.legacy-tv .aerial-plane-label{font-family:'Barlow Semi Condensed',Arial,sans-serif!important}

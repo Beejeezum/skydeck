@@ -1,0 +1,21 @@
+{
+  "family": "Barlow Semi Condensed",
+  "weight": 600,
+  "license": "OFL-1.1",
+  "files": [
+    {
+      "file": "barlow-semi-condensed-semibold.ttf",
+      "sourceUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowsemicondensed/BarlowSemiCondensed-SemiBold.ttf",
+      "sha256": "bd299f4bc5b44d30be8d42e9bad3a5df7d66af1cd55d0ed72a8b8916360a1424",
+      "bytes": 109772,
+      "modified": false
+    },
+    {
+      "file": "barlow-semi-condensed-OFL.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowsemicondensed/OFL.txt",
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "bytes": 4377,
+      "modified": false
+    }
+  ]
+}

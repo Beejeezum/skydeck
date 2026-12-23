@@ -98,6 +98,13 @@
       "file": "plane.svg",
       "bytes": 420,
       "sha256": "a9cf52aebebc835b911e5b28f8dc6eb6248165c6cc1242acdc3546b1d5be9ca7"
+    },
+    {
+      "name": "house",
+      "sourceURL": "https://github.com/lucide-icons/lucide/blob/main/icons/house.svg",
+      "file": "house.svg",
+      "bytes": 383,
+      "sha256": "28216c479005731ef5e382e7d8627eda2b129b019eb1f3d9de9f5915576d448e"
     }
   ]
 }

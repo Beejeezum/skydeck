@@ -28,3 +28,24 @@ body[data-scene="night"][data-has-direction="true"] .story,body[data-scene="nigh
 body[data-scene="aircraft"] #photoCredit,body[data-scene="aircraft"] #photoKind,body:not([data-scene="aircraft"]) .map-credit{display:none}
 @media(max-width:1400px){.flight-position{font-size:20px;margin-left:24px}}
 @media(max-aspect-ratio:6/5){.flight-feature{display:block}.flight-position{margin:12px 0 0}.flight-identity h2{max-width:100%}}
+
+/* A missing camera mount/imagery keeps the original georeferenced home mark. */
+body[data-map-camera="off"] .map-camera-home-overlay{display:none!important}
+body[data-map-camera="off"] .aerial-origin{display:block}
+
+/* The television's spotter view gets the same conservative trip clock. */
+.flight-timing{font-size:20px;line-height:1.4;color:#dce3db;margin:9px 0 0;max-width:48ch}
+@media(max-width:1400px){.flight-timing{font-size:18px}}
+@media(max-aspect-ratio:6/5){.flight-identity{flex-wrap:nowrap}.flight-identity h2{max-width:35%;flex-shrink:1}.flight-route{min-width:0;flex:1}.flight-timing{max-width:100%}}
+
+/* Fixed reading shade avoids a rectangular dark floor during camera movement. */
+body[data-scene="aircraft"] .flight-map{background:#111817}
+body[data-scene="aircraft"] .reading-shade{background:linear-gradient(0deg,rgba(8,15,13,.72),rgba(8,15,13,.12) 23%,transparent 36%)}
+
+@font-face{font-family:'Barlow Semi Condensed';src:url('fonts/barlow-semi-condensed-semibold.ttf') format('truetype');font-weight:600;font-style:normal;font-display:swap}
+/* Symbols and labels are counter-projected, retaining their screen size at any zoom. */
+.aerial-plane{opacity:.7;color:#d7e0d9}.aerial-plane.selected{opacity:1;color:#f38360}
+.aerial-plane-icon{fill:currentColor;stroke:none}.aerial-unoriented{fill:currentColor}
+.aerial-selection{fill:none;stroke:rgba(243,131,96,.62);stroke-width:1}
+.aerial-plane-label{font-family:'Barlow Semi Condensed',Arial,sans-serif;font-size:21px;font-weight:600;letter-spacing:.055em;fill:#f6f5f1;stroke:#091612;stroke-width:3;stroke-linejoin:round;paint-order:stroke}
+.flight-airport b{font-family:'Barlow Semi Condensed',Arial,sans-serif;font-weight:600;letter-spacing:.025em}

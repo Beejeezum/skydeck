@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SkyDeck temporary preview
+Comment=Local display only; automatic return to games unless confirmed
+Exec=/usr/bin/python2.7 /usr/local/lib/skydeck-preview/kiosk.py
+Terminal=false
+OnlyShowIn=LXDE;
+X-GNOME-Autostart-enabled=true

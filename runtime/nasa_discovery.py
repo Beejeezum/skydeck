@@ -31,6 +31,7 @@ INITIAL_TARGET, QUEUE_LIMIT, NEW_PER_REFRESH = 18, 20, 4
 MAX_IMAGE_BYTES, MAX_JSON_BYTES = 8 * 1024**2, 3 * 1024**2
 CACHE_FILES, CACHE_BYTES = 40, 150 * 1024**2
 ID_RE = re.compile(r'^nasa-[a-f0-9]{20}$')
+INVENTORY_TITLE = re.compile(r'^(?:(?:KSC|JSC|MSFC|GSFC|ARC|GRC|SSC|DFRC|AFRC)[-_ ]?[0-9][A-Z0-9_. -]*|PIA[0-9]+|ISS[0-9]+[A-Z0-9_. -]*)$', re.I)
 SCIENCE = re.compile(r'\b(nebula|galax\w*|star\w*|planet\w*|jupiter|saturn|mars|moon|lunar|sun|solar|aurora\w*|earth|ocean|cloud\w*|volcano\w*|ice|comet\w*|asteroid\w*|crater\w*|lightning|ring\w*)\b', re.I)
 INTEREST = re.compile(r'\d|\b(light.year\w*|million|billion|thousand|magnetic|gravity|radiation|infrared|ultraviolet|hydrogen|oxygen|gas|dust|storm\w*|volcan\w*|crater\w*|ocean\w*|ice|water|forms?|forming|formed|temperature\w*|orbit\w*|erupt\w*|collision\w*|collid\w*|eclipse\w*|aurora\w*|remains|dying|birth|wind\w*)\b', re.I)
 BOILER = re.compile(r'https?://|www\.|read more|learn more|image use|usage policy|follow us|social media|facebook|twitter|instagram|copyright|all rights reserved|press conference|news conference|media briefing|credits?:|contacts?:|for more information|download|click here|subscribe|music|view full|managed by|manages .* for NASA|jet propulsion laboratory.*division|image scale|per pixel|phase angle|ring ?plane|view looks|view was (acquired|obtained|taken)|image was acquired|see PIA|Figure [0-9]|shown above|previously released|coordinates|degrees (east|west|north|south)|command module pilot|Command and Service Module|at the moment|last week|this week|yesterday|tomorrow|journey is nearing its end|current solar cycle|\bwill\b|(?:expected|scheduled) (?:in|for) (?:late |early )?20[0-9]{2}', re.I)
@@ -147,6 +148,9 @@ def prepare_item(item, category):
     data=(item.get('data') or [{}])[0];nid=str(data.get('nasa_id',''))
     title=clean_text(data.get('title'));desc=clean_text(data.get('description') or data.get('description_508'))
     if data.get('media_type')!='image' or not re.fullmatch(r'[A-Za-z0-9_. -]{1,180}',nid) or not 5<=len(title)<=180:return None
+    # A collection number is not a useful living-room discovery headline.
+    # Keep named astronomical objects such as NGC1300 and Messier31.
+    if INVENTORY_TITLE.fullmatch(title):return None
     if len(desc)<100 or UNSUITABLE.search(title+' '+desc[:300]) or ILLUSTRATION.search(title) or not SCIENCE.search(title+' '+desc):return None
     source='https://images.nasa.gov/details/'+urllib.parse.quote(nid,safe='');facts=extract_facts(desc,source)
     if len(facts)<2 or not any(STRONG.search(f['text']) for f in facts):return None
@@ -191,6 +195,7 @@ class NasaDiscovery:
             stories=[];seen=set()
             for s in d.get('stories',[])[:QUEUE_LIMIT]:
                 sid=s.get('id','');name=s.get('_file','')
+                if INVENTORY_TITLE.fullmatch(clean_text(s.get('title'))):continue
                 if not ID_RE.fullmatch(sid) or sid in seen or name not in (sid+'.jpg',sid+'.png'):continue
                 path=self.images/name
                 if path.is_symlink() or not path.is_file() or path.stat().st_size>MAX_IMAGE_BYTES:continue

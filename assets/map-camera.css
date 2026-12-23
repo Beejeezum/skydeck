@@ -1,0 +1,20 @@
+/* Flat reference imagery, with no extruded terrain or fabricated heights. */
+.map-camera-active{overflow:hidden}
+.map-camera-stage{position:absolute;left:0;top:0;transform-origin:50% 50%;transform-style:flat;will-change:transform}
+.map-camera-stage>svg{display:block;width:100%;height:100%;overflow:visible}
+.map-camera-active .aerial-origin{display:none}
+.map-camera-home-overlay{display:none;position:absolute;z-index:8;pointer-events:none;overflow:hidden}
+body[data-scene="aircraft"][data-aircraft-view="spotter"] .map-camera-home-overlay{display:block}
+.map-camera-home{position:absolute;display:flex;align-items:center;transform:translate(-50%,-50%);padding:8px 13px;border-radius:4px;background:rgba(16,25,24,.91);color:#fffaf1;box-shadow:0 1px 12px rgba(7,16,14,.33);white-space:nowrap}
+.map-camera-home>*+*{margin-left:9px}
+.map-camera-home-label{font:500 22px/1.1 'IBM Plex Sans',Arial,sans-serif;letter-spacing:.035em}
+.map-camera-home-pin{position:relative;display:block;flex-shrink:0;width:38px;height:38px;border:1px solid rgba(243,131,96,.75);border-radius:50%;background:rgba(243,131,96,.15)}
+.map-camera-home-pin:before{content:'';position:absolute;left:7px;top:7px;width:22px;height:22px;background:url('icons/house.svg') center/contain no-repeat;filter:invert(1)}
+.map-camera-home-pin:after{content:'';position:absolute;left:-6px;right:-6px;top:-6px;bottom:-6px;border:1px solid rgba(243,131,96,.25);border-radius:50%}
+.map-camera-home-arrow{display:block;font:26px/1 Arial,sans-serif;transform-origin:center}
+.map-camera-home-arrow[hidden],.map-camera-home[hidden]{display:none!important}
+.map-camera-home.is-edge{border:1px solid rgba(239,152,119,.7)}
+.map-camera-home.is-edge .map-camera-home-pin{display:block}
+@media(prefers-reduced-motion:reduce){.map-camera-stage{will-change:auto}}
+
+.map-camera-home-label{font-family:'Barlow Semi Condensed',Arial,sans-serif;font-weight:600;font-size:24px;letter-spacing:.055em}

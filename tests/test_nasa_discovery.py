@@ -48,6 +48,16 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIsNone(n.prepare_item({'data':[dict(nasa_id='x',title='NASA news conference',description=CAPTION,media_type='image')]},'x'))
         self.assertIsNone(n.prepare_item({'data':[dict(nasa_id='../escape',title='Moon crater ice',description=CAPTION,media_type='image')]},'x'))
         self.assertIsNone(n.prepare_item({'data':[dict(nasa_id='safe',title='Moon image',description='Read more at https://nasa.gov. Follow us on social media.',media_type='image')]},'x'))
+    def test_inventory_numbers_are_not_discovery_headlines(self):
+        for title in ('KSC-2009-2991', 'PIA22587', 'ISS065E012345'):
+            self.assertIsNone(candidate(title=title))
+        for title in ('NGC1300', 'Messier31', 'Jamming with the Spiders from Mars'):
+            self.assertIsNotNone(candidate(title=title))
+    def test_reload_rejects_previously_cached_inventory_headlines(self):
+        story=fake_story(self.e,'CACHE','KSC-2009-2991')
+        self.e.manifest.write_text(json.dumps(dict(version=1,stories=[story])))
+        loaded=n.NasaDiscovery(self.tmp.name,clock=lambda:self.clock[0]).snapshot(False)
+        self.assertEqual(loaded['count'],0)
     def test_reuse_rights_restrictions_and_full_credit(self):
         data=dict(secondary_creator='NASA/JPL-Caltech')
         self.assertIsNone(n.credit_and_usage(data,{'AVAIL:UseRestrictions':'permission required'},CAPTION))

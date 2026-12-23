@@ -1,0 +1,3 @@
+.skydeck-map-clouds,.skydeck-map-clouds__image{pointer-events:none}
+.skydeck-map-clouds__image{image-rendering:auto}
+.skydeck-map-clouds--stale{opacity:.34}

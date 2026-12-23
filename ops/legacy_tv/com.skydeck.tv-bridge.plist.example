@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE ONLY. Replace every __PLACEHOLDER__ with reviewed host values or absolute paths.
+     Create the private log directory before separately installing as a LaunchAgent.
+     No key text belongs in this plist. Mac must remain awake with backend running. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.skydeck.tv-bridge</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>__TOOLS_DIR__/mac_bridge.py</string>
+    <string>--identity</string><string>__PRIVATE_STATE_DIR__/tv-bridge-ed25519</string>
+    <string>--known-hosts</string><string>__PRIVATE_BRIDGE_DIR__/known_hosts</string>
+    <string>--host</string><string>__PI_HOST__</string>
+    <string>--host-key-alias</string><string>__VERIFIED_HOST_ALIAS__</string>
+    <string>--user</string><string>pi</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>30</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>EnvironmentVariables</key><dict><key>PYTHONUNBUFFERED</key><string>1</string></dict>
+  <key>StandardOutPath</key><string>__PRIVATE_STATE_DIR__/logs/tv-bridge.log</string>
+  <key>StandardErrorPath</key><string>__PRIVATE_STATE_DIR__/logs/tv-bridge-error.log</string>
+</dict>
+</plist>

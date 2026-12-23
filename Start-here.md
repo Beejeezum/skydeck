@@ -50,7 +50,7 @@ The [Beejeezum/skydeck GitHub repository](https://github.com/Beejeezum/skydeck) 
 
 **Netlify is optional.** Local Mac/Pi operation uses the local Python companion and needs no hosting account. A static Netlify upload alone would not supply the current private data/image API. Public hosting or a remote API would be a separate deployment decision; neither is configured here.
 
-[Tests](tests/README.md) and [the validation record](preview-validation.json) document current desktop checks. Actual Buffalo input and final Pi/TV launch, playback and arcade return remain deployment acceptance work. The existing Pi installation has not been changed for Sky Deck.
+[Tests](tests/README.md) documents offline checks, and [GitHub Actions](https://github.com/Beejeezum/skydeck/actions) records CI. The temporary kiosk has survived a controlled reboot and automatic bridge reconnection; physical TV visibility and Buffalo left/right have been confirmed. The return-to-games chord and perceived motion smoothness still need physical feedback.
 
 For current departure and arrival airports, follow [AeroDataBox setup](runtime/AERODATABOX.md). The Starter connector enforces bounded usage and recognizes a locally saved key without putting it in source control.
 

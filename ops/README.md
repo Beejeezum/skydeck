@@ -1,6 +1,6 @@
 # Sky Deck release operations
 
-The release-package tooling below targets a future supported Pi-local runtime. It is separate from the temporary living-room deployment: the Mac runs the companion, and a loopback SSH bridge feeds the Pi’s existing Raspbian Chromium60 kiosk. The TV and Buffalo left/right controls have been confirmed. Private state is canonical under the Mac’s `~/Library/Application Support/SkyDeck/state`; preserve its single usage ledger during updates. See [Architecture](../Architecture.md) for the current preview and its Mac dependency.
+The release-package tooling below targets a future supported Pi-local runtime. It is separate from the temporary living-room deployment: the Mac runs the companion, and a loopback SSH bridge feeds the Pi’s existing Raspbian Chromium60 kiosk. The TV and Buffalo left/right controls have been confirmed. Private state is canonical under the Mac’s `~/Library/Application Support/SkyDeck/state`; preserve its single usage ledger during updates. See [Architecture](../Architecture.md) for the current preview and its Mac dependency, and [the inspected legacy kit](legacy_tv/README.md) for its deployed helper source and offline checks.
 
 `skydeck_ops.py` uses Python's standard library for versioned builds, integrity verification, safe staging, atomic activation, and rollback. Private state stays outside releases. Environments are versioned by requirements digest so an older release can recover its matching dependencies.
 

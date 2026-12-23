@@ -249,7 +249,7 @@ def normalize_hour(period):
 
 
 class DashboardService:
-    def __init__(self, home_file=HOME_FILE, profile_file=PROFILE_FILE, map_file=None, nasa_provider=None, imagery_provider=None, cloud_provider=None, metadata_provider=None, flight_provider=None):
+    def __init__(self, home_file=HOME_FILE, profile_file=PROFILE_FILE, map_file=None, nasa_provider=None, imagery_provider=None, cloud_provider=None, metadata_provider=None, flight_provider=None, cloud_overlay_provider=None):
         home = json.loads(Path(home_file).read_text(encoding='utf-8'))
         self.latitude, self.longitude = finite_number(home.get('latitude')), finite_number(home.get('longitude'))
         if self.latitude is None or self.longitude is None or not (-90 <= self.latitude <= 90 and -180 <= self.longitude <= 180):
@@ -267,6 +267,8 @@ class DashboardService:
         self.nasa_provider = nasa_provider
         self.imagery_provider = imagery_provider
         self.cloud_provider = cloud_provider
+        # Opt in only at the real entrypoint; offline fixtures never fetch NOAA.
+        self.cloud_overlay_provider = cloud_overlay_provider
         self.metadata_provider = metadata_provider
         # Paid data is opt-in at the real server entrypoint, never a test default.
         self.flight_provider = flight_provider
@@ -586,6 +588,18 @@ class DashboardService:
         except Exception as exc:
             map_data['imagery'] = dict(status='unavailable', variants={})
             statuses['imagery'] = dict(status='unavailable', fetchedAt=None, error=safe_error(exc))
+        try:
+            overlay = (self.cloud_overlay_provider() if self.cloud_overlay_provider is not None
+                       else dict(status='not-configured', nearRealTime=False))
+            if not isinstance(overlay, dict):
+                raise ValueError('Invalid cloud overlay snapshot')
+            map_data['cloudOverlay'] = overlay
+            statuses['cloudOverlay'] = dict(status=overlay.get('status', 'unavailable'),
+                source=overlay.get('source'), sourceUrl=overlay.get('sourceUrl'),
+                observedAt=overlay.get('observedAt'), fetchedAt=overlay.get('fetchedAt'))
+        except Exception as exc:
+            map_data['cloudOverlay'] = dict(status='unavailable', nearRealTime=False)
+            statuses['cloudOverlay'] = dict(status='unavailable', fetchedAt=None, error=safe_error(exc))
         air_status = statuses['aircraft']
         air_status['retainedCount'] = len(values['aircraft'])
         air_status['expiredPositionCount'] = air_status.get('expiredPositionCount', 0) + additionally_expired
@@ -612,7 +626,7 @@ def health_payload(server):
     service = getattr(server, 'dashboard_service', None)
     cached = getattr(service, '_health_source_status', {})
     sources = {}
-    for name in ('weather', 'aircraft', 'sky', 'nasa', 'imagery', 'spottingWeather', 'clouds', 'aircraftMetadata', 'flightData'):
+    for name in ('weather', 'aircraft', 'sky', 'nasa', 'imagery', 'spottingWeather', 'clouds', 'cloudOverlay', 'aircraftMetadata', 'flightData'):
         value = cached.get(name)
         if not isinstance(value, dict):
             continue
@@ -709,6 +723,30 @@ class SkyDeckHandler(SimpleHTTPRequestHandler):
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.end_headers()
             self.wfile.write(body)
+        elif path.startswith('/api/map/clouds/image/'):
+            identifier = path[len('/api/map/clouds/image/'):]
+            if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,79}', identifier):
+                self.send_json({'error': 'Cloud overlay unavailable'}, 404)
+                return
+            try:
+                from cloud_overlay import get_image_path
+                image_file = get_image_path(identifier)
+                if image_file is None:
+                    self.send_json({'error': 'Cloud overlay unavailable'}, 404)
+                    return
+                body = image_file.read_bytes()
+                if len(body) > 4 * 1024 * 1024:
+                    raise ValueError('Cloud overlay exceeds image budget')
+            except (OSError, ValueError):
+                self.send_json({'error': 'Cloud overlay unavailable'}, 404)
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', 'image/png')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'private, max-age=600')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.end_headers()
+            self.wfile.write(body)
         elif path.startswith('/api/clouds/image/'):
             identifier = path[len('/api/clouds/image/'):]
             try:
@@ -764,7 +802,9 @@ def main():
     server.daemon_threads = True
     server.started_monotonic = time.monotonic()
     from aerodatabox import enrich_aircraft as current_flights
-    server.dashboard_service = DashboardService(flight_provider=current_flights)
+    from cloud_overlay import build_cloud_overlay
+    server.dashboard_service = DashboardService(flight_provider=current_flights,
+        cloud_overlay_provider=lambda: build_cloud_overlay(home_file=HOME_FILE))
     print('Sky Deck local companion: http://127.0.0.1:{}/'.format(port), flush=True)
     try:
         server.serve_forever()

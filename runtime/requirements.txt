@@ -4,3 +4,5 @@ jplephem==2.24
 numpy==2.0.2
 sgp4==2.25
 certifi==2026.11.20
+# Optional NOAA NetCDF cloud-mask reader, live-verified with NumPy 2.0.2.
+h5py==3.14.0

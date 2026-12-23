@@ -144,4 +144,9 @@ test('selected Connections progress uses only that fresh matched trip timing',()
  const h=harness(),a=record(),b=record('abc002','LAX','MIA');h.update(a,[a,b],36000);assert.equal(h.all('fc-flow-progress').length,1);assert.equal(+h.find('fc-flow-progress').attributes['data-time-progress'],1/3);assert.match(h.find('fc-connection-timing').textContent,/≈30m elapsed/);const noTimes={...a,route:{...a.route,arrivalAt:undefined}};h.update(noTimes,[noTimes,b],36000,NOW+1001);assert.equal(h.all('fc-flow-progress').length,0);assert.equal(h.all('fc-connection-timing').length,0);
 });
 
+
+test('each full-screen flight view retains a fresh room-relative arrow and elevation',()=>{
+ const h=harness(),a=record(),b=record('abc002','LAX','MIA'),direction='↙ Behind left · 14°';h.update(a,[a,b],0,NOW,{direction});assert.equal(h.find('fc-direction').hidden,true);for(const elapsed of [18000,36000]){h.update(a,[a,b],elapsed,NOW,{direction});assert.equal(h.find('fc-direction').hidden,false);assert.equal(h.find('fc-direction').textContent,direction);}h.update({...a,observedAt:stamp(NOW-31000)},[a,b],36001,NOW,{direction});assert.equal(h.find('fc-direction').hidden,true);assert.equal(h.find('fc-direction').textContent,'');
+});
+
 console.log('PASS: '+tests.length+' flight-cinema checks\n'+tests.map(name=>' - '+name).join('\n')+'\nOffline DOM/state validation only; no network, keys, paid calls or browser/server access.');

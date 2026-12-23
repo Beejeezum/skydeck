@@ -16,3 +16,10 @@ body[data-scene="aircraft"][data-aircraft-view="journey"] #story,body[data-scene
 .fc-time-progress{fill:none;stroke:var(--tv-signal);stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke}.fc-time-row .fc-label{font-size:20px}.fc-time-row .fc-value{font-size:26px}.fc-connection-timing{position:absolute;left:var(--tv-safe);bottom:11%;font-size:24px;line-height:1.4;color:#c1cdc4;margin:0}
 @media(max-width:1400px){.fc-time-row .fc-label{font-size:18px}.fc-time-row .fc-value,.fc-connection-timing{font-size:22px}}
 .fc-flow.fc-is-selected{stroke:#9cab9f;opacity:.65}.fc-flow-progress{fill:none;stroke:var(--tv-signal);stroke-width:4;stroke-linecap:round;vector-effect:non-scaling-stroke}
+
+/* One stable room-relative cue follows the selected fresh flight in every view. */
+.fc-direction{position:absolute;right:var(--tv-safe);bottom:9%;margin:0;font-size:32px;font-weight:400;line-height:1.3;color:var(--tv-paper);white-space:nowrap}
+@media(max-width:1400px){.fc-direction{font-size:27px}}
+@media(max-aspect-ratio:6/5){.fc-direction{left:var(--tv-safe);right:auto;bottom:9%;font-size:26px}.fc-connections .fc-network{bottom:25%}.fc-connection-timing{bottom:17%}}
+
+.fc-airport-code{font-family:'Barlow Semi Condensed',Arial,sans-serif;font-weight:600;letter-spacing:.01em}

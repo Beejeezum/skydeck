@@ -37,6 +37,6 @@ Home coordinates, address, ownership fields and private imagery request URLs are
 
 ## Verified scope
 
-The portable backend checks and expanded JavaScript state harness are under `../tests`; release and provider-contract checks are under `../ops`. Current counts and browser scope are recorded in `../preview-validation.json`. The temporary Pi kiosk picture and physical Buffalo left/right input have been confirmed. The Mac remains the data server, and the existing Recalbox OS and game library are preserved. Public source is on GitHub with CI; automatic code deployment is not enabled.
+The portable backend checks and expanded JavaScript state harness are under `../tests`; release and provider-contract checks are under `../ops`. [GitHub Actions](https://github.com/Beejeezum/skydeck/actions) records the source checks; [Architecture](../Architecture.md) describes the current deployment scope. The temporary Pi kiosk picture and physical Buffalo left/right input have been confirmed. The Mac remains the data server, and the existing Recalbox OS and game library are preserved. Public source is on GitHub with CI; automatic code deployment is not enabled.
 
 Licensed local weather-film playback and controller sound settings are documented in [WEATHER_MOOD.md](WEATHER_MOOD.md). Hourly cloud images and independent process health are documented in [CLOUD_IMAGERY.md](CLOUD_IMAGERY.md). Release staging, safe activation, rollback and service examples are in [the operations guide](../ops/README.md).

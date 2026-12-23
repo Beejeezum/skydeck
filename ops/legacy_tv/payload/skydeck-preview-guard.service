@@ -1,0 +1,15 @@
+[Unit]
+Description=Temporary SkyDeck preview fallback and Buffalo return chord
+After=local-fs.target raspi-config.service
+Before=display-manager.service lightdm.service graphical.target
+
+[Service]
+Type=simple
+User=root
+ExecStartPre=-/usr/bin/python2.7 /usr/local/lib/skydeck-preview/ssh_warning.py
+ExecStart=/usr/bin/python2.7 /usr/local/lib/skydeck-preview/guard.py
+Restart=on-failure
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
