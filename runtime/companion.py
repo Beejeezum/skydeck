@@ -232,7 +232,7 @@ def normalize_hour(period):
 
 
 class DashboardService:
-    def __init__(self, home_file=HOME_FILE, profile_file=PROFILE_FILE, map_file=None, nasa_provider=None, imagery_provider=None, cloud_provider=None, metadata_provider=None):
+    def __init__(self, home_file=HOME_FILE, profile_file=PROFILE_FILE, map_file=None, nasa_provider=None, imagery_provider=None, cloud_provider=None, metadata_provider=None, flight_provider=None):
         home = json.loads(Path(home_file).read_text(encoding='utf-8'))
         self.latitude, self.longitude = finite_number(home.get('latitude')), finite_number(home.get('longitude'))
         if self.latitude is None or self.longitude is None or not (-90 <= self.latitude <= 90 and -180 <= self.longitude <= 180):
@@ -251,6 +251,8 @@ class DashboardService:
         self.imagery_provider = imagery_provider
         self.cloud_provider = cloud_provider
         self.metadata_provider = metadata_provider
+        # Paid data is opt-in at the real server entrypoint, never a test default.
+        self.flight_provider = flight_provider
         self._health_source_status = {}
         self.pool = ThreadPoolExecutor(max_workers=6, thread_name_prefix='sky-deck-source')
 
@@ -529,6 +531,19 @@ class DashboardService:
             values['aircraft'], statuses['aircraftMetadata'] = provider(values['aircraft'], map_data['traffic']['tourIds'])
         except Exception as exc:
             statuses['aircraftMetadata'] = dict(status='unavailable', fetchedAt=None, error=safe_error(exc))
+        # Dated trip matching is separate from both ADS-B positions and callsign references.
+        # Provider errors never alter the aircraft position cache or observation ages.
+        try:
+            if self.flight_provider is None:
+                statuses['flightData'] = dict(status='unavailable', configured=False,
+                    source='AeroDataBox', sourceUrl='https://aerodatabox.com/docs',
+                    fetchedAt=None, reason='not-configured')
+            else:
+                values['aircraft'], statuses['flightData'] = self.flight_provider(
+                    copy.deepcopy(values['aircraft']), map_data['traffic']['tourIds'])
+        except Exception as exc:
+            statuses['flightData'] = dict(status='unavailable', source='AeroDataBox',
+                sourceUrl='https://aerodatabox.com/docs', fetchedAt=None, error=safe_error(exc))
         try:
             if self.imagery_provider is None:
                 from neighborhood_imagery import build_imagery as neighborhood_imagery
@@ -569,12 +584,12 @@ def health_payload(server):
     service = getattr(server, 'dashboard_service', None)
     cached = getattr(service, '_health_source_status', {})
     sources = {}
-    for name in ('weather', 'aircraft', 'sky', 'nasa', 'imagery', 'spottingWeather', 'clouds', 'aircraftMetadata'):
+    for name in ('weather', 'aircraft', 'sky', 'nasa', 'imagery', 'spottingWeather', 'clouds', 'aircraftMetadata', 'flightData'):
         value = cached.get(name)
         if not isinstance(value, dict):
             continue
         state = value.get('status')
-        entry = {'status': state if state in ('current', 'stale', 'unavailable', 'loading', 'delayed') else 'unknown'}
+        entry = {'status': state if state in ('current', 'stale', 'unavailable', 'loading', 'delayed', 'not-configured', 'unconfirmed', 'paused', 'limited') else 'unknown'}
         fetched = parse_timestamp(value.get('fetchedAt'))
         if fetched is not None:
             entry['fetchedAt'] = value['fetchedAt']
@@ -715,7 +730,8 @@ def main():
     server = ThreadingHTTPServer(('127.0.0.1', port), SkyDeckHandler)
     server.daemon_threads = True
     server.started_monotonic = time.monotonic()
-    server.dashboard_service = DashboardService()
+    from aerodatabox import enrich_aircraft as current_flights
+    server.dashboard_service = DashboardService(flight_provider=current_flights)
     print('Sky Deck local companion: http://127.0.0.1:{}/'.format(port), flush=True)
     try:
         server.serve_forever()

@@ -1,0 +1,22 @@
+# Current-flight routes with AeroDataBox
+
+The connector needs a **direct AeroDataBox API key** for `api.aerodatabox.com`. A RapidAPI or API.Market key belongs to a different gateway and will not work here.
+
+1. Use the official [pricing page](https://aerodatabox.com/pricing), choose **Directly with Us → Starter**, and complete the account, terms and payment steps yourself. The published price is **$19/month before tax**, with **40,000 API units/month**. This setup tool does not create an account or purchase anything.
+2. Keep the existing private state/Python paths in the ignored `.env.local` beside the launchers. They are the same paths used by **Start Sky Deck.command**. Do not put the API key in that file.
+3. Double-click **Configure AeroDataBox.command**. Paste the direct API key into its hidden Terminal prompt. The tool makes no network request and prints only setup status.
+4. The updated companion recognizes the key on its next dashboard refresh. If Sky Deck was running older code, restart it once. A successful local save confirms secure storage, not the key's validity or paid-provider coverage. The companion's provider status will report authentication or quota problems without revealing the credential.
+
+The key is stored only as `aerodatabox-key.txt` in the external state directory, with permissions `0600` (owner read/write). That directory must already exist, belong to your user, remain outside this repository and not be writable by other users. The config, state path and key cannot be symlinks; ordinary virtual-environment Python symlinks are supported. An existing invalid/unsafe key is left unchanged, and failed validation never replaces a working key. Run the helper with `--status` to check storage without entering or displaying a key.
+
+Never paste the key into chat, a browser URL, a shell command argument, source files or a commit. Configure it locally on each machine that runs the companion. Keys are not distributed with the public frontend, release archive or GitHub source. AeroDataBox may log the caller IP and complete API request; this connector looks up aircraft/date identifiers rather than sending the home coordinates. [Provider privacy policy](https://aerodatabox.com/privacy).
+
+## Usage and matching
+
+The connector budget is **500 total lookup attempts/day and 16,000/month**, including retries. Normal Flight Status lookup costs **2 units**: the monthly cap therefore reserves at most **32,000 of 40,000 units**, leaving headroom. Daily limits can make the realized total lower. Flight-plan extras remain disabled; they can double the charge. This is a local application cap, not a provider-enforced dollar limit or a promise that every flight within 25 NM receives a route. [Pricing and unit costs](https://aerodatabox.com/pricing), [official API contract](https://doc.aerodatabox.com/docs/openapi-direct-v1.json).
+
+ADS-B supplies positions. Route matching must select the current dated flight for that aircraft using status, times and available location; a reused callsign alone is insufficient. Ambiguous, schedule-only, missing or stale matches stay unavailable. General aviation and individual airport coverage vary. Paid data cannot guarantee every aircraft's trip. [Coverage](https://aerodatabox.com/data-coverage).
+
+Provider data is cached only as needed for this feature and deleted within the standard **seven-day** maximum. No permanent route database, raw-data redistribution or public API-key proxy is included. [AeroDataBox terms](https://aerodatabox.com/terms).
+
+This connector is installed in the local source. Paid live matching remains unverified until a valid key is configured. Saving a key does not deploy the app, install services or change the Pi.

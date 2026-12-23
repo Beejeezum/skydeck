@@ -12,4 +12,4 @@ The [Beejeezum/skydeck GitHub repository](https://github.com/Beejeezum/skydeck) 
 
 Netlify is not required for the local Mac/Pi app. Hosting a public page or a remote frontend/API later is optional; creating the GitHub repository does not deploy the current private local companion.
 
-Open [live Aircraft mode](http://127.0.0.1:8765/sky-deck-demo.html?view=aircraft) for every fresh airborne report within 25 NM, with one highlighted every 18 seconds. The regional satellite mosaic covers the Atlantic and Everglades. Airline names use sourced callsign metadata. Unconfirmed callsign reference routes stay in Details; the main display requires a confirmed current trip.
+Open [live Aircraft mode](http://127.0.0.1:8765/sky-deck-demo.html?view=aircraft) for every fresh airborne report within 25 NM, with one highlighted every 18 seconds. The regional satellite mosaic covers the Atlantic and Everglades. Airline names use sourced callsign metadata. Unconfirmed callsign reference routes stay in Details. The [AeroDataBox connector](runtime/AERODATABOX.md) supplies current-trip airports only after a fresh dated aircraft match; it needs a private direct API key.

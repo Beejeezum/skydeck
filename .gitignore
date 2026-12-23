@@ -29,3 +29,7 @@ release-builds/
 
 regional-imagery/
 aircraft-metadata/
+
+# Personal flight-data credentials and usage ledger stay outside source control.
+aerodatabox-key.txt
+aerodatabox-usage*
