@@ -7,6 +7,7 @@ var camera={zoom:1,panX:0,panY:0,tilt:0},tween=null,queued=null;
 var lastKey='',lastGeometry='',requestedPause=false,lastPause=null,sequence=0,lastFocus=null;
 var media=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
 var reduced=!!(media&&media.matches),keys=['zoom','panX','panY','tilt'];
+function styleValue(el,key,value){if(el.style[key]!==value)el.style[key]=value;}
 function finite(v){return typeof v==='number'&&isFinite(v);}
 function point(v){return v&&finite(v.x)&&finite(v.y);}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
@@ -47,7 +48,7 @@ function markerTransform(x,y){
 }
 function targetFor(options){
  var focus=point(options.focus)?options.focus:null,follow=focus&&options.mode!=='overview';
- var zoom=follow?clamp(finite(options.zoom)?options.zoom:3.8,1,4.2):1;
+ var zoom=follow?clamp(finite(options.zoom)?options.zoom:5.32,1.4,6):1.4;
  var tilt=follow&&!legacy()?clamp(finite(options.tiltDegrees)?options.tiltDegrees:16,0,22):0;
  var anchor=options.anchor||{},cx=frame.width/2,cy=frame.height/2;
  var x=follow?frame.width*clamp(finite(anchor.x)?anchor.x:.61,.25,.75):cx;
@@ -60,8 +61,8 @@ function targetFor(options){
 function distanceText(v){return v<10?v.toFixed(1):String(Math.round(v));}
 function renderHome(){
  var p=projectPoint(frame.home.x,frame.home.y);
- if(!p){badge.hidden=true;homeState=null;return;}
- badge.hidden=false;
+ if(!p){if(!badge.hidden)badge.hidden=true;homeState=null;return;}
+ if(badge.hidden)badge.hidden=false;
  var mx=Math.min(frame.width/2-12,Math.max(128,frame.width*.05)),my=Math.min(frame.height/2-12,Math.max(46,frame.height*.04));
  var inside=p.x>=mx&&p.x<=frame.width-mx&&p.y>=my&&p.y<=frame.height-my;
  var onScreen=p.x>=0&&p.x<=frame.width&&p.y>=0&&p.y<=frame.height;
@@ -76,19 +77,19 @@ function renderHome(){
   var ex=frame.focus.x-frame.home.x,ny=frame.focus.y-frame.home.y;
   distance=Math.sqrt(ex*ex+ny*ny)*frame.nmPerUnit;
  }
- badge.className='map-camera-home'+(inside?'':' is-edge');
- badge.style.left=x.toFixed(2)+'px';badge.style.top=y.toFixed(2)+'px';
- arrow.hidden=inside;arrow.style.transform='rotate('+angle.toFixed(3)+'deg)';
+ var className='map-camera-home'+(inside?'':' is-edge');if(badge.className!==className)badge.className=className;
+ styleValue(badge,'left',x.toFixed(2)+'px');styleValue(badge,'top',y.toFixed(2)+'px');
+ if(arrow.hidden!==inside)arrow.hidden=inside;styleValue(arrow,'transform','rotate('+angle.toFixed(3)+'deg)');
  var text='HOME'+(distance===null?'':'  '+distanceText(distance)+' NM');
  if(label.textContent!==text)label.textContent=text;
- badge.setAttribute('aria-label','Home area'+(inside?'':onScreen?', near the view edge':', beyond this view')+(distance===null?'':'; approximately '+distanceText(distance)+' nautical miles from the highlighted aircraft map position'));
+ var aria='Home area'+(inside?'':onScreen?', near the view edge':', beyond this view')+(distance===null?'':'; approximately '+distanceText(distance)+' nautical miles from the highlighted aircraft map position');if(badge.__skyAria!==aria){badge.setAttribute('aria-label',aria);badge.__skyAria=aria;}
  homeState={x:p.x,y:p.y,badgeX:x,badgeY:y,onScreen:onScreen,edgeIndicator:!inside,edgeAngleDegrees:angle,distanceNm:distance};
 }
 function render(){
  if(!frame||!stage)return;
  constrainCoverage(camera,frame);
- stage.style.transform=legacy()?'matrix('+[camera.zoom,0,0,camera.zoom,camera.panX,camera.panY].join(',')+')':'matrix3d('+matrix().map(function(v){return v.toFixed(10);}).join(',')+')';
- renderHome();if(typeof frame.onFrame==='function')frame.onFrame(getState());
+ var transform=legacy()?'matrix('+[camera.zoom,0,0,camera.zoom,camera.panX,camera.panY].join(',')+')':'matrix3d('+matrix().map(function(v){return v.toFixed(10);}).join(',')+')';
+ styleValue(stage,'transform',transform);renderHome();if(typeof frame.onFrame==='function')frame.onFrame(getState());
 }
 function unmount(){
  stop();queued=null;
@@ -141,10 +142,10 @@ function update(options){
  options=options||{};
  if(!finite(options.width)||!finite(options.height)||options.width<100||options.height<100||!point(options.home))return {status:'unavailable'};
  if(!mount(options.svg))return {status:'unavailable'};
- var previous=frame;frame=options;stage.style.width=options.width+'px';stage.style.height=options.height+'px';
- overlay.style.width=options.width+'px';overlay.style.height=options.height+'px';
- overlay.style.left=(finite(options.offsetX)?options.offsetX:parent.offsetLeft||0)+'px';
- overlay.style.top=(finite(options.offsetY)?options.offsetY:parent.offsetTop||0)+'px';
+ var previous=frame;frame=options;styleValue(stage,'width',options.width+'px');styleValue(stage,'height',options.height+'px');
+ styleValue(overlay,'width',options.width+'px');styleValue(overlay,'height',options.height+'px');
+ styleValue(overlay,'left',(finite(options.offsetX)?options.offsetX:parent.offsetLeft||0)+'px');
+ styleValue(overlay,'top',(finite(options.offsetY)?options.offsetY:parent.offsetTop||0)+'px');
  if(options.paused!==undefined)requestedPause=!!options.paused;
  var geometry=[options.width,options.height,options.home.x,options.home.y,options.nmPerUnit,legacy()].join('|');
  var key=[options.key||(options.focus&&options.focus.id)||'home',options.mode||'follow',!!point(options.focus),options.zoom,options.tiltDegrees,options.anchor&&options.anchor.x,options.anchor&&options.anchor.y].join('|');

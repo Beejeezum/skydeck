@@ -1,0 +1,16 @@
+{
+  "description": "Original parametric, low-poly type-family illustrations with matte faces, silhouette-only contrast, ten-ring/sixteen-segment fuselages and cockpit window bands. No external aircraft mesh, photograph, texture, livery or registration is incorporated.",
+  "assetLicense": "Original SkyDeck project source; no third-party model license applies. Manufacturer names identify the illustrated type and do not imply endorsement.",
+  "label": "Type illustration · approximate model",
+  "geometryAccuracy": "Overall length and wingspan use cited manufacturer dimensions. Other shapes and proportions are approximate educational artwork, not CAD, engineering, flight-dynamics or aircraft-identification data.",
+  "renderer": "Software-lit Canvas2D orthographic projection; selected marker only, opt-in. No WebGL, CDN, network, timers or animation loop. 96px marker source, 64-entry PNG cache; caller-driven Details maximum 12fps.",
+  "types": {
+    "A320": {"name": "Airbus A320-200 family", "lengthM": 37.57, "wingspanM": 35.8, "configuration": "Illustrates a sharklet-equipped A320-family shape with twin underwing turbofans. Actual family variants and wing tips differ.", "sources": ["https://www.airbus.com/sites/default/files/2023-05/Airbus-techdata-AC-A320_0523.pdf", "https://www.easa.europa.eu/en/downloads/16507/en"]},
+    "B738": {"name": "Boeing 737-800 family", "lengthM": 39.5, "wingspanM": 35.8, "configuration": "Winglet-equipped 737-800 reference span; twin underwing turbofans. Actual winglet and engine details differ.", "sources": ["https://www.boeing.com/Commercial/737ng", "https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/airports/faqs/wingletspans.pdf"]},
+    "C172": {"name": "Cessna 172 / Skyhawk family", "lengthM": 8.28, "wingspanM": 11.0, "configuration": "Modern Skyhawk dimensional reference. Approximate high wing, wing struts, fixed undercarriage and one nose propeller; C172 code covers multiple variants.", "sources": ["https://txtav.com/-/media/cessna/files/product-cards/piston/skyhawk_product_card.pdf", "https://cessna.txtav.com/en/piston/cessna-skyhawk"]}
+  },
+  "researchedAlternativesNotBundled": [
+    {"source": "FlightGear A320 family", "url": "https://wiki.flightgear.org/Airbus_A320", "license": "GPLv2+", "note": "Reusable simulator content exists; not downloaded, converted or incorporated in this bounded prototype."},
+    {"source": "FlightGear C172P", "url": "https://github.com/c172p-team/c172p", "license": "GPL-2.0", "note": "Detailed source model exists; no model, texture or derivative is bundled here."}
+  ]
+}

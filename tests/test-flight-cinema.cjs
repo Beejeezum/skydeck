@@ -149,4 +149,9 @@ test('each full-screen flight view retains a fresh room-relative arrow and eleva
  const h=harness(),a=record(),b=record('abc002','LAX','MIA'),direction='↙ Behind left · 14°';h.update(a,[a,b],0,NOW,{direction});assert.equal(h.find('fc-direction').hidden,true);for(const elapsed of [18000,36000]){h.update(a,[a,b],elapsed,NOW,{direction});assert.equal(h.find('fc-direction').hidden,false);assert.equal(h.find('fc-direction').textContent,direction);}h.update({...a,observedAt:stamp(NOW-31000)},[a,b],36001,NOW,{direction});assert.equal(h.find('fc-direction').hidden,true);assert.equal(h.find('fc-direction').textContent,'');
 });
 
+
+test('demo accessibility names and timing avoid live-match claims and duplicate sample prefixes',()=>{
+ const h=harness(),sample=(hex,id)=>{const a=record(hex);delete a.hex;a.id=id;a.source='Design sample';a.isDemo=true;a.elevation=20;a.route={...a.route,isDemo:true,verified:false,quality:'design-demo',flightId:'demo-trip-'+id};a.operator={...a.operator,isDemo:true,verified:false,quality:'design-demo'};return a;},a=sample('abc001','demo-one'),b=sample('abc002','demo-two');h.update(a,[a,b],18000,NOW,{demoMode:true});assert.match(h.find('fc-journey').attributes['aria-label'],/^Sample journey/);assert.doesNotMatch(h.find('fc-journey').attributes['aria-label'],/Current matched/);assert.doesNotMatch(h.api.timingFor(a,NOW,{demoMode:true}).summary,/^Sample/);h.update(a,[a,b],36000,NOW,{demoMode:true});assert.match(h.find('fc-connections').attributes['aria-label'],/^Sample connections/);assert.doesNotMatch(h.find('fc-connections').attributes['aria-label'],/Current nearby|matched flights/);
+});
+
 console.log('PASS: '+tests.length+' flight-cinema checks\n'+tests.map(name=>' - '+name).join('\n')+'\nOffline DOM/state validation only; no network, keys, paid calls or browser/server access.');

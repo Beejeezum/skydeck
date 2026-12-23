@@ -33,12 +33,14 @@ function cancel(state){
  var pending=state.pending;
  if(pending){state.pending=null;pending.loader.onload=null;pending.loader.onerror=null;if(pending.loader.removeAttribute)pending.loader.removeAttribute('src');}
 }
+function attribute(el,key,value){var string=String(value),cache=el.__skyDeckCloudAttrs||(el.__skyDeckCloudAttrs={});if(cache[key]!==string){el.setAttribute(key,string);cache[key]=string;}}
+function display(el,value){if(el.style.display!==value)el.style.display=value;}
 function geometry(state){
- if(!state.committed||typeof state.project!=='function')return false;
+ if(!state.committed||typeof state.project!=='function')return false;if(state.geometryDirty===false)return state.geometryValid===true;state.geometryDirty=false;state.geometryValid=false;
  try{
   var b=state.committed.bounds,nw=state.project(b.west,b.north),se=state.project(b.east,b.south);
   if(!nw||!se||!finite(nw.x)||!finite(nw.y)||!finite(se.x)||!finite(se.y)||se.x<=nw.x||se.y<=nw.y)return false;
-  state.image.setAttribute('x',nw.x);state.image.setAttribute('y',nw.y);state.image.setAttribute('width',se.x-nw.x);state.image.setAttribute('height',se.y-nw.y);return true;
+  attribute(state.image,'x',nw.x);attribute(state.image,'y',nw.y);attribute(state.image,'width',se.x-nw.x);attribute(state.image,'height',se.y-nw.y);state.geometryValid=true;return true;
  }catch(unused){return false;}
 }
 function refresh(root,nowMs){
@@ -47,11 +49,11 @@ function refresh(root,nowMs){
  var now=clock(nowMs),meta=state.committed,age=meta?now-meta.observed:Infinity;
  state.nowMs=now;
  var visible=!!meta&&age>=0&&age<=MAX_AGE&&geometry(state),stale=!!meta&&(meta.status==='stale'||age>STALE_AGE||state.failed);
- state.group.style.display=visible?'':'none';state.group.setAttribute('class','skydeck-map-clouds'+(stale?' skydeck-map-clouds--stale':''));
- state.group.setAttribute('opacity',stale?'.34':'.5');
+ display(state.group,visible?'':'none');attribute(state.group,'class','skydeck-map-clouds'+(stale?' skydeck-map-clouds--stale':''));
+ attribute(state.group,'opacity',stale?'.34':'.5');
  var info=meta?{status:visible?(stale?'stale':'current'):'expired',visible:visible,stale:stale,loading:!!state.pending,imageId:meta.imageId,observedAt:meta.observedAt,fetchedAt:meta.fetchedAt,ageSeconds:Math.max(0,Math.floor(age/1000)),source:meta.source,credit:meta.credit,sourceUrl:meta.sourceUrl,nominalResolutionKm:2,nearRealTime:true,label:(stale?'Clouds delayed':'Cloud mask')+' · '+Math.max(0,Math.floor(age/60000))+' min old'}:null;
  state.group.sourceInfo=info;
- if(info){state.group.setAttribute('data-cloud-status',info.status);state.group.setAttribute('aria-label',info.label+' · '+info.credit);}
+ if(info){attribute(state.group,'data-cloud-status',info.status);attribute(state.group,'aria-label',info.label+' · '+info.credit);}
  return info;
 }
 function load(state,meta){
@@ -66,7 +68,7 @@ function load(state,meta){
   if(loader.naturalWidth!==current.width||loader.naturalHeight!==current.height){fail();return;}
   if(state.committed&&state.image.parentNode)state.image.parentNode.removeChild(state.image);
   var image=element(state.root,'image');image.setAttribute('class','skydeck-map-clouds__image');image.setAttribute('preserveAspectRatio','none');image.setAttribute('href',current.url);image.setAttributeNS(XLINK,'xlink:href',current.url);
-  state.image=image;state.committed=current;state.pending=null;state.failed=false;state.failedImageId=null;state.group.appendChild(image);refresh(state.root,state.nowMs);
+  state.image=image;state.committed=current;state.geometryDirty=true;state.pending=null;state.failed=false;state.failedImageId=null;state.group.appendChild(image);refresh(state.root,state.nowMs);
  }
  loader.onload=function(){
   if(state.pending!==pending)return;
@@ -85,7 +87,7 @@ function createLayer(options){
   var group=element(root,'g');group.setAttribute('pointer-events','none');group.style.display='none';
   state={root:root,group:group,committed:null,pending:null,image:null,failed:false};root.__skyDeckMapCloudState=state;
  }
- state.project=options.project;state.nowMs=now;state.clockOffset=Date.now()-now;
+ state.project=options.project;state.geometryDirty=true;state.nowMs=now;state.clockOffset=Date.now()-now;
  var meta=metadata(options.data,now);
  if(!meta){cancel(state);state.failed=true;}
  else if(state.committed&&meta.imageId===state.committed.imageId){

@@ -49,3 +49,18 @@ body[data-scene="aircraft"] .reading-shade{background:linear-gradient(0deg,rgba(
 .aerial-selection{fill:none;stroke:rgba(243,131,96,.62);stroke-width:1}
 .aerial-plane-label{font-family:'Barlow Semi Condensed',Arial,sans-serif;font-size:21px;font-weight:600;letter-spacing:.055em;fill:#f6f5f1;stroke:#091612;stroke-width:3;stroke-linejoin:round;paint-order:stroke}
 .flight-airport b{font-family:'Barlow Semi Condensed',Arial,sans-serif;font-weight:600;letter-spacing:.025em}
+
+.demo-badge{position:absolute;top:4.5vh;right:6vw;z-index:12;font-family:'Barlow Semi Condensed',Arial,sans-serif;font-size:22px;font-weight:600;letter-spacing:.065em;line-height:1.3;padding:8px 12px;color:#f4f7f5;background:rgba(8,18,22,.92);border-left:3px solid #9fc9df}
+body:not([data-scene="aircraft"]) .demo-badge{display:none}
+/* High contrast on the actual TV, with screen-sized ivory aircraft and blue focus. */
+:root{--signal:#a4ccdf}
+.aerial-plane{color:#e5ece8;opacity:.8}.aerial-plane.selected{color:#fff8eb;opacity:1}
+.aerial-plane-icon{fill:currentColor;stroke:#09191d;stroke-width:.65;stroke-linejoin:round;paint-order:stroke}
+.aerial-selection{fill:none;stroke:#a4ccdf;stroke-width:1.5}
+.aerial-plane.selected .aerial-unoriented{fill:#fff8eb;stroke:#09191d;stroke-width:1}
+.aerial-plane-label{font-size:28px;font-weight:600;stroke:#071317;stroke-width:1.5;fill:#fffdf5}
+.aerial-label-back{fill:rgba(6,17,22,.94);stroke:rgba(164,204,223,.25);stroke-width:1}
+.aerial-plane.selected .aerial-plane-model{filter:none;pointer-events:none}
+body[data-scene="aircraft"] .reading-shade{background:linear-gradient(0deg,rgba(5,14,19,.98),rgba(5,14,19,.94) 20%,rgba(5,14,19,.72) 28%,transparent 39%)}
+body[data-scene="aircraft"] h1,body[data-scene="aircraft"] .flight-identity h2,body[data-scene="aircraft"] .flight-position,body[data-scene="aircraft"] .flight-timing{font-weight:600}
+.flight-position{font-size:24px}.flight-timing{color:#edf4f7}.source-state{color:#d5e7f0}

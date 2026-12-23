@@ -18,3 +18,12 @@ body[data-scene="aircraft"][data-aircraft-view="spotter"] .map-camera-home-overl
 @media(prefers-reduced-motion:reduce){.map-camera-stage{will-change:auto}}
 
 .map-camera-home-label{font-family:'Barlow Semi Condensed',Arial,sans-serif;font-weight:600;font-size:24px;letter-spacing:.055em}
+.map-camera-home{background:rgba(5,15,21,.97);box-shadow:0 2px 14px rgba(0,0,0,.4)}
+.map-camera-home-label{font-size:26px;font-weight:600;color:#fffdf5}
+.map-camera-home-pin{width:44px;height:44px;border-color:#a4ccdf;background:rgba(164,204,223,.16)}
+.map-camera-home-pin:before{width:28px;height:28px;left:7px;top:7px}.map-camera-home-pin:after{border-color:rgba(164,204,223,.45)}
+.map-camera-home.is-edge{border-color:rgba(164,204,223,.8)}
+
+/* Bound the old TV surface and avoid giant offscreen composition layers. */
+.legacy-tv .map-camera-stage>svg{overflow:hidden}
+.legacy-tv .map-camera-stage{will-change:auto}

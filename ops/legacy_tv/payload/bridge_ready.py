@@ -6,6 +6,7 @@ import json
 import math
 import os
 import pwd
+import re
 import shlex
 import stat
 import subprocess
@@ -20,6 +21,8 @@ except ImportError:
 
 HEALTH = 'http://127.0.0.1:8765/api/health'
 PAGE_PATH = '/sky-deck-demo.html'
+LIVE_URL = 'http://127.0.0.1:8765' + PAGE_PATH + '?legacy=1&view=aircraft'
+DEMO_URL = LIVE_URL + '&demo=flights'
 PROFILE = '/home/pi/.cache/skydeck-preview/chromium'
 CONFIRMED = '/run/skydeck-preview-confirmed'
 RETURNING = '/run/skydeck-preview-returning'
@@ -66,13 +69,61 @@ def profile_safe(profile, uid):
 
 
 def page_argument(value):
+    # This is an explicit two-value allowlist, not an open query-parameter parser.
+    return value in (LIVE_URL, DEMO_URL)
+
+
+def renderer_descendant(uid, main_pid, proc_root='/proc'):
+    """A native profile-lock dialog has a main process but no page renderer."""
+    parents, renderers = {}, []
     try:
-        parts = urlsplit(value)
-        return (parts.scheme == 'http' and parts.hostname == '127.0.0.1' and parts.port == 8765
-                and parts.path == PAGE_PATH and not parts.username and not parts.password and not parts.fragment
-                and sorted(parse_qsl(parts.query, keep_blank_values=True, strict_parsing=True)) == [('legacy', '1'), ('view', 'aircraft')])
-    except ValueError:
+        names = os.listdir(proc_root)
+    except OSError:
         return False
+    for name in names:
+        if not name.isdigit():
+            continue
+        directory = os.path.join(proc_root, name)
+        try:
+            info = os.lstat(directory)
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != uid:
+                continue
+            with open(os.path.join(directory, 'status'), 'rb') as stream:
+                status = stream.read(32769)
+            if len(status) > 32768:
+                continue
+            values = dict(line.split(b':', 1) for line in status.splitlines() if b':' in line)
+            parents[int(name)] = int(values[b'PPid'].strip())
+            executable = os.readlink(os.path.join(directory, 'exe'))
+            if executable not in EXECUTABLES:
+                continue
+            with open(os.path.join(directory, 'cmdline'), 'rb') as stream:
+                body = stream.read(16385)
+            if len(body) > 16384:
+                continue
+            args = [part.decode('utf-8') for part in body.split(b'\0') if part]
+            if len(args) == 1 and args[0].startswith(executable + ' '):
+                args = shlex.split(args[0])
+            types = []
+            for index, value in enumerate(args):
+                if value.startswith('--type='):
+                    types.append(value.split('=', 1)[1])
+                elif value == '--type' and index + 1 < len(args):
+                    types.append(args[index + 1])
+            if types == ['renderer']:
+                renderers.append(int(name))
+        except (OSError, IOError, UnicodeError, ValueError, KeyError):
+            continue
+    for renderer in renderers:
+        current, seen = renderer, set()
+        for unused in range(32):
+            if current in seen or current not in parents:
+                break
+            seen.add(current)
+            current = parents[current]
+            if current == int(main_pid):
+                return True
+    return False
 
 
 def has_kiosk(uid, proc_root='/proc', profile=PROFILE):
@@ -111,7 +162,9 @@ def has_kiosk(uid, proc_root='/proc', profile=PROFILE):
                     profiles.append(value.split('=', 1)[1])
                 elif value == '--user-data-dir' and index + 1 < len(args):
                     profiles.append(args[index + 1])
-            if profiles == [profile] and any(page_argument(value) for value in args):
+            pages = [value for value in args if re.match(r'^[A-Za-z][A-Za-z0-9+.-]*:', value)]
+            if (profiles == [profile] and len(pages) == 1 and page_argument(pages[0])
+                    and renderer_descendant(uid, int(name), proc_root)):
                 return True
         except (OSError, IOError, UnicodeError, ValueError):
             continue

@@ -11,3 +11,12 @@ html.legacy-tv{font-family:'DejaVu Sans',Arial,sans-serif}
 
 /* This static OFL face also works on Chromium60; no variable-font dependency. */
 .legacy-tv .aerial-plane-label{font-family:'Barlow Semi Condensed',Arial,sans-serif!important}
+
+/* Explicit sample tour uses plain flex and static SVG on the temporary old TV. */
+.legacy-tv body[data-demo="flights"] .fc-airports{display:flex;justify-content:space-between;align-items:flex-start}
+.legacy-tv body[data-demo="flights"] .fc-endpoint{flex:1;min-width:0}
+.legacy-tv body[data-demo="flights"] .fc-route-arrow{flex:0 0 auto;margin-left:5vw;margin-right:5vw}
+.legacy-tv body[data-demo="flights"] .fc-network{display:flex;justify-content:space-between}
+.legacy-tv body[data-demo="flights"] .fc-nodes{display:flex;flex-direction:column;justify-content:space-around;flex:0 0 24%}
+.legacy-tv body[data-demo="flights"] .fc-node{flex:1}
+.legacy-tv body[data-demo="flights"] .fc-flows{flex:1;width:44%;margin:0 4vw;min-width:0}

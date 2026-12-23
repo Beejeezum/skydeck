@@ -23,3 +23,4 @@ body[data-scene="aircraft"][data-aircraft-view="journey"] #story,body[data-scene
 @media(max-aspect-ratio:6/5){.fc-direction{left:var(--tv-safe);right:auto;bottom:9%;font-size:26px}.fc-connections .fc-network{bottom:25%}.fc-connection-timing{bottom:17%}}
 
 .fc-airport-code{font-family:'Barlow Semi Condensed',Arial,sans-serif;font-weight:600;letter-spacing:.01em}
+:root{--tv-signal:#a4ccdf}.fc-direction,.fc-title,.fc-value{font-weight:600}.fc-flow-progress{stroke:#a4ccdf}

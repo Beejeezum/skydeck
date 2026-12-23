@@ -136,6 +136,24 @@ class MacBridgeTests(unittest.TestCase):
         with patch.object(runner, 'one_connection', return_value=False) as attempt:
             runner.run(max_cycles=7)
         self.assertEqual(attempt.call_count, 7); self.assertEqual(clock.delays, [5, 10, 20, 40, 60, 60])
+    def test_explicit_fallback_preserves_same_pin_and_prefers_name_on_reconnect(self):
+        self.config.host='skybox.local';self.config.fallback_host='192.0.2.10'
+        clock=Clock();runner=bridge.Bridge(self.config,clock=clock,wait=clock.wait)
+        with patch.object(runner,'one_connection',side_effect=[False,True,False]) as attempt:
+            runner.run(max_cycles=3)
+        self.assertEqual([item.args[0] for item in attempt.call_args_list],['skybox.local','192.0.2.10','skybox.local'])
+        self.assertEqual(clock.delays,[1,5])
+        named=bridge.forward_command(self.config,'skybox.local');fallback=bridge.forward_command(self.config,'192.0.2.10')
+        self.assertEqual(named[:-1],fallback[:-1]);self.assertIn('HostKeyAlias=skydeck-tv',fallback)
+        self.assertIn('StrictHostKeyChecking=yes',fallback)
+    def test_ready_command_uses_the_same_selected_fallback_address(self):
+        self.config.host='skybox.local';self.config.fallback_host='192.0.2.10'
+        ready_child=Process(0);runner=bridge.Bridge(self.config,lambda *a,**k:ready_child)
+        runner.primary=Process();runner.active_host='192.0.2.10'
+        with patch.object(runner,'spawn',return_value=ready_child) as spawn:
+            self.assertTrue(runner.check_ready())
+        self.assertEqual(spawn.call_args.args[0][-2],'pi@192.0.2.10')
+        with self.assertRaises(ValueError):bridge.parse_config(self.args+['--fallback-host','bad;command'])
     def test_unresponsive_child_is_killed_and_reaped(self):
         child = Process(stubborn=True); bridge.stop_process(child)
         self.assertEqual((child.terminated, child.killed), (1, 1)); self.assertGreaterEqual(child.waited, 2)
@@ -163,6 +181,11 @@ class PiReadinessTests(unittest.TestCase):
         self.root = Path(self.temp.name); self.proc = self.root / 'proc'; self.proc.mkdir()
         self.profile = self.root / 'chromium'; self.profile.mkdir(mode=0o700)
         self.pid = self.proc / '123'; self.pid.mkdir(); (self.pid / 'exe').symlink_to('/usr/lib/chromium-browser/chromium-browser')
+        (self.pid / 'status').write_text('PPid:\t1\n')
+        self.renderer = self.proc / '124'; self.renderer.mkdir()
+        (self.renderer / 'exe').symlink_to('/usr/lib/chromium-browser/chromium-browser')
+        (self.renderer / 'cmdline').write_bytes(b'/usr/lib/chromium-browser/chromium-browser\0--type=renderer\0')
+        (self.renderer / 'status').write_text('PPid:\t123\n')
         self.args = ['/usr/lib/chromium-browser/chromium-browser', '--kiosk', '--user-data-dir=' + str(self.profile),
                      'http://127.0.0.1:8765/sky-deck-demo.html?legacy=1&view=aircraft']
         self.write_args(self.args)
@@ -178,7 +201,7 @@ class PiReadinessTests(unittest.TestCase):
                      [value for value in self.args if value != '--kiosk'],
                      [value.replace(str(self.profile), '/other/profile') for value in self.args],
                      [value.replace('127.0.0.1:8765', 'example.com:8765') for value in self.args],
-                     [value.replace('legacy=1&view=aircraft', 'legacy=1&view=aircraft&demo=flights') for value in self.args],
+                     [value.replace('legacy=1&view=aircraft', 'legacy=1&view=aircraft&demo=flights&extra=1') for value in self.args],
                      [value.replace('legacy=1&view=aircraft', 'legacy=1&view=weather') for value in self.args],
                      [value.replace('legacy=1&view=aircraft', 'legacy=1&view=aircraft&legacy=1') for value in self.args],
                      self.args + ['--user-data-dir=/other/profile']):
@@ -196,14 +219,44 @@ class PiReadinessTests(unittest.TestCase):
         self.write_args([' '.join(self.args + ['--type=renderer'])])
         self.assertFalse(self.kiosk())
         self.write_args([' '.join(self.args).replace('legacy=1&view=aircraft', 'legacy=1&view=aircraft&demo=flights')])
+        self.assertTrue(self.kiosk())
+        self.write_args([' '.join(self.args).replace('legacy=1&view=aircraft', 'legacy=1&view=aircraft&demo=flights&extra=1')])
         self.assertFalse(self.kiosk())
         self.write_args(['unrelated-program ' + ' '.join(self.args[1:])])
         self.assertFalse(self.kiosk())
+    def test_only_two_canonical_live_or_demo_urls_are_recognized(self):
+        self.assertTrue(ready.page_argument(ready.LIVE_URL))
+        self.assertTrue(ready.page_argument(ready.DEMO_URL))
+        for value in (ready.DEMO_URL+'&demo=flights',ready.DEMO_URL+'&view=aircraft',
+                      ready.LIVE_URL+'&other=1',ready.LIVE_URL+'&demo=other',
+                      ready.LIVE_URL.replace('legacy=1&view=aircraft','view=aircraft&legacy=1'),
+                      ready.DEMO_URL+'#extra',ready.DEMO_URL.replace('127.0.0.1','example.com')):
+            self.assertFalse(ready.page_argument(value))
+        self.write_args(self.args[:-1]+[ready.DEMO_URL]);self.assertTrue(self.kiosk())
+        self.write_args(self.args+[ready.DEMO_URL]);self.assertFalse(self.kiosk())
+        self.write_args(self.args+['http://example.com/']);self.assertFalse(self.kiosk())
+        self.write_args(self.args+['HTTPS://example.com/']);self.assertFalse(self.kiosk())
+        self.write_args(self.args+['chrome://newtab/']);self.assertFalse(self.kiosk())
     def test_profile_directory_must_be_owned_and_not_writable_by_others(self):
         self.assertTrue(ready.profile_safe(str(self.profile), os.getuid()))
         self.profile.chmod(0o777); self.assertFalse(ready.profile_safe(str(self.profile), os.getuid()))
         self.profile.chmod(0o700); link = self.root / 'profile-alias'; link.symlink_to(self.profile)
         self.assertFalse(ready.profile_safe(str(link), os.getuid()))
+    def test_profile_lock_dialog_without_renderer_never_confirms(self):
+        self.renderer.rename(self.root/'renderer-removed')
+        self.assertFalse(self.kiosk())
+        touched=[]
+        self.assertFalse(ready.confirm_once(os.getuid(),str(self.proc),str(self.profile),lambda:True,lambda:touched.append(True) or True))
+        self.assertFalse(touched)
+    def test_renderer_must_descend_from_this_dedicated_main(self):
+        (self.renderer/'status').write_text('PPid:\t999\n')
+        other=self.proc/'999';other.mkdir();(other/'status').write_text('PPid:\t1\n')
+        self.assertFalse(self.kiosk())
+        zygote=self.proc/'125';zygote.mkdir();(zygote/'status').write_text('PPid:\t123\n')
+        (self.renderer/'status').write_text('PPid:\t125\n')
+        self.assertTrue(self.kiosk())
+        (self.renderer/'exe').unlink();(self.renderer/'exe').symlink_to('/usr/bin/python2.7')
+        self.assertFalse(self.kiosk())
     def test_health_is_exact_loopback_200_and_expected_service(self):
         for response, expected in ((Response(), True), (Response(code=503), False),
                                    (Response(url='http://example.com/api/health'), False),

@@ -1,6 +1,6 @@
 # Sky Deck
 
-A local living-room observatory: live regional aircraft, weather, regional cloud imagery, the night sky and changing NASA discoveries. The companion runs on the Mac and a temporary Pi kiosk displays it on the living-room TV. TV visibility and physical Buffalo left/right controls have been confirmed.
+A local living-room observatory: live regional aircraft, weather, regional cloud imagery, the night sky and changing NASA discoveries. The companion runs on the Mac and **Skybox**, the living-room Raspberry Pi, displays it on the TV. TV visibility and physical Buffalo left/right controls have been confirmed.
 
 Open [the local app](http://127.0.0.1:8765/sky-deck-demo.html), or [the sample-plane tour](http://127.0.0.1:8765/sky-deck-demo.html?demo=flights). The tour uses clearly labeled fictional positions and the same rendering and controller logic as live traffic.
 
@@ -12,6 +12,6 @@ The [Beejeezum/skydeck GitHub repository](https://github.com/Beejeezum/skydeck) 
 
 Netlify is not required for the local Mac/Pi app. Hosting a public page or a remote frontend/API later is optional; creating the GitHub repository does not deploy the current private local companion.
 
-Open [live Aircraft mode](http://127.0.0.1:8765/sky-deck-demo.html?view=aircraft) for every fresh airborne report within 25 NM. Each highlighted flight receives up to three 18-second views as qualified data allows. The regional satellite mosaic covers the Atlantic and Everglades. Airline names use sourced callsign metadata. Unconfirmed callsign reference routes stay in Details. The [AeroDataBox connector](runtime/AERODATABOX.md) supplies current-trip airports only after a fresh dated aircraft match; it needs a private direct API key.
+Open [live Aircraft mode](http://127.0.0.1:8765/sky-deck-demo.html?view=aircraft) for fresh airborne reports within 25 NM that meet the viewing threshold, initially 10° above the home horizon. Each highlighted flight receives up to three 18-second views as qualified data allows. The regional satellite mosaic covers the Atlantic and Everglades. Airline names use sourced callsign metadata. Unconfirmed callsign reference routes stay in Details. The [AeroDataBox connector](runtime/AERODATABOX.md) supplies current-trip airports only after a fresh dated aircraft match; it needs a private direct API key.
 
 Aircraft mode now cycles between the satellite spotter map, a large departure/arrival journey and the currently matched nearby connections. The TV typography is designed for distance reading, with a quieter nighttime palette. AeroDataBox live matching has been verified locally; individual flight coverage still varies.

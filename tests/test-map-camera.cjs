@@ -21,7 +21,7 @@ function check(name,fn){fn();passed++;console.log('PASS '+name);}
 function near(a,b,e=1e-6){assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);}
 function matrixPoint(m,x,y,w,h){const rx=x-w/2,ry=y-h/2,den=m[3]*rx+m[7]*ry+m[15];return{x:w/2+(m[0]*rx+m[4]*ry+m[12])/den,y:h/2+(m[1]*rx+m[5]*ry+m[13])/den};}
 check('overview preserves geometry and mounts exactly one stage and HOME overlay',()=>{
- const f=fixture();assert.equal(f.update().status,'active');near(f.api.projectPoint(700,150).x,700);near(f.api.projectPoint(700,150).y,150);
+ const f=fixture();assert.equal(f.update().status,'active');near(f.api.projectPoint(700,150).x,780);near(f.api.projectPoint(700,150).y,90);
  assert.equal(f.map.children.length,1);assert.equal(f.stage().children[0],f.svg);assert.equal(f.deck.children.length,2);assert.equal(f.api.getState().home.onScreen,true);assert.equal(f.api.getState().terrain,false);
  for(let i=0;i<10;i++)f.update();assert.equal(f.deck.children.length,2);assert.equal(f.tweens.length,0);
 });
@@ -36,7 +36,7 @@ check('offscreen HOME arrow remains readable and uses ground-map distance',()=>{
 });
 check('no target returns smoothly HOME',()=>{
  const f=fixture();f.update({key:'plane',mode:'follow',focus:{x:700,y:200}});f.tweens[0].advance(.5);f.update({key:'quiet',mode:'follow',focus:null});assert.equal(f.tweens.length,2);f.tweens.at(-1).advance(1);
- const s=f.api.getState();near(s.zoom,1);near(s.tiltDegrees,0);near(s.home.x,500);near(s.home.y,300);assert.equal(s.home.distanceNm,null);
+ const s=f.api.getState();near(s.zoom,1.4);near(s.tiltDegrees,0);near(s.home.x,500);near(s.home.y,300);assert.equal(s.home.distanceNm,null);
 });
 check('same-flight motion recenters but identical/subthreshold polls do not restart',()=>{
  const f=fixture();f.update({key:'plane',mode:'follow',focus:{x:700,y:200}});f.tweens[0].advance(1);f.tweens.length=0;for(let i=0;i<20;i++)f.update({key:'plane',mode:'follow',focus:{x:700,y:200}});assert.equal(f.tweens.length,0);
@@ -56,7 +56,7 @@ check('pause/visibility hold the current camera and resume its existing tween',(
  f.document.hidden=true;f.events.visibilitychange();assert.equal(t.paused,true);f.api.setPaused(false);assert.equal(t.paused,true);f.document.hidden=false;f.events.visibilitychange();assert.equal(t.paused,false);
 });
 check('new selection during pause queues only its final framing',()=>{
- const f=fixture();f.update();f.api.setPaused(true);f.update({key:'one',mode:'follow',focus:{x:700,y:200},paused:true});f.update({key:'two',mode:'follow',focus:{x:300,y:400},paused:true});assert.equal(f.tweens.length,0);near(f.api.getState().zoom,1);
+ const f=fixture();f.update();f.api.setPaused(true);f.update({key:'one',mode:'follow',focus:{x:700,y:200},paused:true});f.update({key:'two',mode:'follow',focus:{x:300,y:400},paused:true});assert.equal(f.tweens.length,0);near(f.api.getState().zoom,1.4);
  f.api.setPaused(false);assert.equal(f.tweens.length,1);f.tweens[0].advance(1);near(f.api.projectPoint(300,400).x,610);
 });
 check('cancelled tween callbacks cannot replace the new camera ownership',()=>{
@@ -77,9 +77,9 @@ check('raster overflow is available for pan, CSS works on Chromium60, module is 
  const css=fs.readFileSync(path.join(__dirname,'../assets/map-camera.css'),'utf8');assert.match(css,/stage>svg\{[^}]*overflow:visible/);assert.doesNotMatch(css,/#[a-f\d]{8}\b|\bgap:/i);assert.doesNotMatch(source,/\b(?:const|let|class)\s+[A-Za-z_$]|=>|DOMMatrix|WebGL|fetch\(/);
 });
 
-check('first selected flight zooms slowly from overview to3.8 without repeated restarts',()=>{
- const f=fixture();f.update({key:'first',mode:'follow',focus:{x:700,y:200}});near(f.api.getState().zoom,1);assert.equal(f.tweens.length,1);assert.ok(f.tweens[0].vars.duration>=5);f.tweens[0].advance(.5);assert.ok(f.api.getState().zoom>1&&f.api.getState().zoom<3.8);for(let i=0;i<30;i++)f.update({key:'first',mode:'follow',focus:{x:700,y:200}});assert.equal(f.tweens.length,1);f.tweens[0].advance(1);near(f.api.getState().zoom,3.8);
- const staticView=fixture({gsap:false});staticView.update({key:'first',mode:'follow',focus:{x:700,y:200},zoom:4});near(staticView.api.getState().zoom,4);staticView.update({key:'clamped',mode:'follow',focus:{x:700,y:200},zoom:99});near(staticView.api.getState().zoom,4.2);
+check('first selected flight zooms slowly from overview to5.32 without repeated restarts',()=>{
+ const f=fixture();f.update({key:'first',mode:'follow',focus:{x:700,y:200}});near(f.api.getState().zoom,1.4);assert.equal(f.tweens.length,1);assert.ok(f.tweens[0].vars.duration>=5);f.tweens[0].advance(.5);assert.ok(f.api.getState().zoom>1.4&&f.api.getState().zoom<5.32);for(let i=0;i<30;i++)f.update({key:'first',mode:'follow',focus:{x:700,y:200}});assert.equal(f.tweens.length,1);f.tweens[0].advance(1);near(f.api.getState().zoom,5.32);
+ const staticView=fixture({gsap:false});staticView.update({key:'first',mode:'follow',focus:{x:700,y:200},zoom:4});near(staticView.api.getState().zoom,4);staticView.update({key:'clamped',mode:'follow',focus:{x:700,y:200},zoom:99});near(staticView.api.getState().zoom,6);
 });
 check('close framing stays inside real raster coverage in modern and legacy projection',()=>{
  for(const legacy of [false,true]){const f=fixture({gsap:false,legacy}),coverage={left:-200,top:-100,right:1200,bottom:700};f.update({key:'edge',mode:'follow',focus:{x:1190,y:-90},zoom:3.8,coverage});const m=f.api.getState().matrix;

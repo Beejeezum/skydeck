@@ -1,4 +1,4 @@
-/* Real, current flight stories. No requests, sample records, or inferred tracks. */
+/* Current flight stories and a separately gated sample tour. No requests or inferred tracks. */
 (function (window, document) {
   'use strict';
   const TURN_MS = 18000;
@@ -53,7 +53,12 @@
     return {code,city:text(route[side+'City']||(source&&(source.municipalityName||source.city)),90),
       name:text(route[side+'Name']||(source&&(source.name||source.fullName)),120)};
   }
-  function tripFor(record,now) {
+  function sampleTagged(r){return !!r&&(r.isDemo===true||r.demo===true||r.isSample===true||/^demo-/.test(text(r.id))||r.route&&(r.route.isDemo===true||r.route.quality==='design-demo'));}
+  function isDemoRecord(r){return !!r&&r.isDemo===true&&/^demo-[a-z0-9-]+$/.test(text(r.id,80))&&!text(r.hex)&&/^Design (sample|demo)$/i.test(text(r.source))&&numeric(r.elevation)!==null&&r.elevation>=0&&r.elevation<=90&&numeric(r.altitudeFt)!==null&&r.altitudeFt>0;}
+  function demoMatch(v){return !!v&&v.isDemo===true&&v.verified===false&&v.quality==='design-demo';}
+  function demoTripFor(r){if(!isDemoRecord(r)||!demoMatch(r.route)||!/^demo-/.test(text(r.route.flightId,200)))return null;const route=r.route,origin=airport(route.origin,route,'origin'),destination=airport(route.destination,route,'destination');return origin&&destination?{record:r,route,origin,destination,id:text(route.flightId,200),isDemo:true}:null;}
+  function tripFor(record,now,demoMode=false) {
+    if(demoMode===true)return demoTripFor(record);
     if(!freshRecord(record,now)||!freshMatch(record.route,now)) return null;
     const route=record.route, origin=airport(route.origin,route,'origin'), destination=airport(route.destination,route,'destination');
     if(!origin||!destination) return null;
@@ -63,9 +68,9 @@
     const minutes=Math.max(0,roundUp?Math.ceil(milliseconds/60000):Math.floor(milliseconds/60000));
     return minutes>=60?Math.floor(minutes/60)+'h'+(minutes%60?' '+minutes%60+'m':''):minutes+'m';
   }
-  function timingFor(record,now) {
+  function timingFor(record,now,options) {
     now=numeric(now)===null?Date.now():now;
-    const trip=tripFor(record,now);if(!trip||!trip.id)return null;
+    const demoMode=!!options&&options.demoMode===true,trip=tripFor(record,now,demoMode);if(!trip||!trip.id)return null;
     const route=trip.route, kinds=['runwayTime','revisedTime','scheduledTime'];
     if(!kinds.includes(route.departureTimeKind)||!['revisedTime','scheduledTime'].includes(route.arrivalTimeKind))return null;
     const zoned=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)?instant(value):null;
@@ -77,14 +82,14 @@
     const remainingText=arrivalScheduled?'Scheduled arrival in '+durationText(remaining,true):'Est. '+durationText(remaining,true)+' left';
     const summary=[elapsedText,remainingText].filter(Boolean).join(' · ');
     return {fraction:Math.max(0,Math.min(1,(now-departure)/(arrival-departure))),elapsedMs:elapsed,remainingMs:remaining,
-      departureKind:route.departureTimeKind,arrivalKind:route.arrivalTimeKind,label:scheduled?'Schedule estimate':'Time estimate',summary,
-      details:(scheduled?'Departure is scheduled; no elapsed flight time is asserted.':'Elapsed is approximate, based on a reported departure that may be estimated.')+' Arrival is '+(arrivalScheduled?'scheduled':'estimated')+'. Progress represents time between these endpoints, not distance flown, the current aircraft position or a tracked flight path.'};
+      departureKind:route.departureTimeKind,arrivalKind:route.arrivalTimeKind,label:demoMode?(scheduled?'Sample schedule':'Sample timing'):scheduled?'Schedule estimate':'Time estimate',summary,
+      details:(demoMode?'Fictional trip timing. ':'')+(scheduled?'Departure is scheduled; no elapsed flight time is asserted.':'Elapsed is approximate, based on a reported departure that may be estimated.')+' Arrival is '+(arrivalScheduled?'scheduled':'estimated')+'. Progress represents time between these endpoints, not distance flown, the current aircraft position or a tracked flight path.'};
   }
 
-  function matchedSnapshot(records,now) {
+  function matchedSnapshot(records,now,demoMode=false) {
     const unique=new Map(), conflicts=new Set();
     (Array.isArray(records)?records:[]).forEach(record=>{
-      const trip=tripFor(record,now);
+      const trip=tripFor(record,now,demoMode);
       if(!trip||!trip.id||conflicts.has(trip.id)) return;
       const previous=unique.get(trip.id);
       if(previous&&(previous.origin.code!==trip.origin.code||previous.destination.code!==trip.destination.code)) {
@@ -127,24 +132,24 @@
     const time=timeFormat.format(new Date(stamp));
     return dateFormat.format(new Date(stamp))===dateFormat.format(new Date(now))?time:dateFormat.format(new Date(stamp))+' · '+time;
   }
-  function renderJourney(trip,now) {
+  function renderJourney(trip,now,demoMode=false) {
     const {record,route,origin,destination}=trip;
     journey.replaceChildren();
-    const operator=freshMatch(record.operator,now)?text(record.operator.name,100):'';
+    const operator=(demoMode?demoMatch(record.operator):freshMatch(record.operator,now))?text(record.operator.name,100):'';
     const flight=text(route.flightNumber,24), call=text(record.callsign,24);
     const model=text(record.typeName||record.name||record.aircraftType||record.model||record.icaoType,100);
     const title=operator||flight||call||origin.code+' → '+destination.code;
     const identity=operator?(flight||call):'';
-    heading(journey,'The journey',title,identity);
+    heading(journey,demoMode?'Sample journey':'The journey',title,identity);
     const airports=node('div','fc-airports'), arrow=node('span','fc-route-arrow','→'); arrow.setAttribute('aria-hidden','true');
     airports.append(endpoint(origin,'origin'),arrow,endpoint(destination,'destination')); journey.append(airports);
-    const timing=timingFor(record,now),arc=svgNode('svg',{class:'fc-stage fc-journey-arc',viewBox:'0 0 1000 150',preserveAspectRatio:'none',role:'img','aria-label':timing?timing.label+' · '+Math.round(timing.fraction*100)+' percent. Time estimate, not the aircraft position or track.':'Airport connection diagram, not a tracked flight path.'});
+    const timing=timingFor(record,now,{demoMode}),arc=svgNode('svg',{class:'fc-stage fc-journey-arc',viewBox:'0 0 1000 150',preserveAspectRatio:'none',role:'img','aria-label':timing?timing.label+' · '+Math.round(timing.fraction*100)+' percent. Time estimate, not the aircraft position or track.':'Airport connection diagram, not a tracked flight path.'});
     arc.append(svgNode('path',{class:'fc-arc-line',d:'M20 130 Q500 -65 980 130'}),
       svgNode('circle',{class:'fc-arc-dot',cx:20,cy:130,r:5}),svgNode('circle',{class:'fc-arc-dot',cx:980,cy:130,r:5}));if(timing)arc.append(svgNode('path',{class:'fc-time-progress',d:'M20 130 Q500 -65 980 130',pathLength:1000,'stroke-dasharray':(timing.fraction*1000).toFixed(2)+' 1000','data-time-progress':timing.fraction}));journey.append(arc);
     const times=node('div','fc-time-row');
     if(timing)detail(times,timing.label,timing.summary);else if(instant(route.arrivalAt)!==null&&instant(route.arrivalAt)>now)detail(times,route.arrivalTimeKind==='scheduledTime'?'Scheduled arrival':route.arrivalTimeKind==='runwayTime'?'Reported arrival':route.arrivalTimeKind==='revisedTime'?'Expected arrival':'Arrival',localTime(route.arrivalAt,now));
     if(times.children.length) journey.append(times);
-    journey.setAttribute('aria-label','Current matched journey. Airport connection diagram, not a tracked flight path. Times in Eastern Time.');
+    journey.setAttribute('aria-label',(demoMode?'Sample journey.':'Current matched journey.')+' Airport connection diagram, not a tracked flight path. Times in Eastern Time.');
   }
 
   function grouped(trips,side) {
@@ -173,12 +178,12 @@
     });
     return column;
   }
-  function renderConnections(trips,selectedTrip,now) {
+  function renderConnections(trips,selectedTrip,now,demoMode=false) {
     connections.replaceChildren();
     const origins=grouped(trips,'origin'), destinations=grouped(trips,'destination');
     const selectedPresent=selectedTrip&&selectedTrip.id&&trips.some(trip=>trip.id===selectedTrip.id);
     const selectedOrigin=selectedPresent?selectedTrip.origin.code:null,selectedDestination=selectedPresent?selectedTrip.destination.code:null;
-    const selectedTiming=selectedPresent?timingFor(selectedTrip.record,now):null;
+    const selectedTiming=selectedPresent?timingFor(selectedTrip.record,now,{demoMode}):null;
     const pairs=new Map();
     trips.forEach(trip=>{
       const key=trip.origin.code+'>'+trip.destination.code;
@@ -197,7 +202,7 @@
       }
     });
     const left=origins.filter(item=>originCodes.has(item.code)),right=destinations.filter(item=>destinationCodes.has(item.code));
-    heading(connections,'Connected sky','','');
+    heading(connections,demoMode?'Sample connections':'Connected sky','','');
     const network=node('div','fc-network');
     const leftColumn=placeNodes(left,'origins',selectedOrigin),rightColumn=placeNodes(right,'destinations',selectedDestination);
     const flows=svgNode('svg',{class:'fc-stage fc-flows',viewBox:'0 0 1000 500',preserveAspectRatio:'none','aria-hidden':'true'});
@@ -217,28 +222,29 @@
     network.append(leftColumn,flows,rightColumn); connections.append(network);
     const truncated=origins.length>3||destinations.length>3;
     const coverage=truncated?left.length+' of '+origins.length+' origins · '+right.length+' of '+destinations.length+' destinations shown':'Counts cover these matched nearby flights';
-    const timing=selectedPresent?timingFor(selectedTrip.record,now):null;if(timing){const note=node('p','fc-connection-timing',timing.summary);connections.append(note);}
-    connections.setAttribute('aria-label',trips.length+' matched flights nearby. Current nearby snapshot. '+coverage+'. Lines connect airports, not tracked flight paths.');
+    const timing=selectedPresent?timingFor(selectedTrip.record,now,{demoMode}):null;if(timing){const note=node('p','fc-connection-timing',timing.summary);connections.append(note);}
+    connections.setAttribute('aria-label',demoMode?'Sample connections. '+trips.length+' illustrative flights. '+left.length+' origins and '+right.length+' destinations shown.':trips.length+' matched flights nearby. Current nearby snapshot. '+coverage+'. Lines connect airports, not tracked flight paths.');
   }
 
   function update(options) {
     options=options||{};
     const now=numeric(options.nowMs)===null?Date.now():options.nowMs;
     const selected=options.selected;
-    const usable=options.active===true&&freshRecord(selected,now);
+    const demoMode=options.demoMode===true,records=Array.isArray(options.records)?options.records:[],domainOkay=demoMode?records.length>0&&records.every(isDemoRecord):!records.some(sampleTagged);
+    const usable=options.active===true&&domainOkay&&(demoMode?isDemoRecord(selected):freshRecord(selected,now));
     if(!ensureRoot()) return {view:'spotter',planeDurationMs:TURN_MS};
     if(!usable) {
-      hide(root,true); hide(journey,true); hide(connections,true);hide(directionCue,true);directionCue.textContent='';
+      hide(root,true); hide(journey,true); hide(connections,true);hide(directionCue,true);if(directionCue.textContent)directionCue.textContent='';
       if(root.dataset.view!=='spotter') root.dataset.view='spotter';
       lastView='spotter'; lastSelection=null; lastElapsed=0;
       return {view:'spotter',planeDurationMs:TURN_MS};
     }
-    const selectedTrip=tripFor(selected,now), trips=matchedSnapshot(options.records,now);
+    const selectedTrip=tripFor(selected,now,demoMode), trips=matchedSnapshot(records,now,demoMode);
     const views=['spotter'];
     if(selectedTrip) views.push('journey');
     if(trips.length>=2) views.push('connections');
     const duration=TURN_MS*views.length;
-    const selection=(text(selected.id,40)||text(selected.hex,40))+'|'+(selectedTrip?selectedTrip.id:'');
+    const selection=(demoMode?'demo|':'live|')+(text(selected.id,40)||text(selected.hex,40))+'|'+(selectedTrip?selectedTrip.id:'');
     const suppliedElapsed=Math.max(0,numeric(options.elapsedMs)===null?0:options.elapsedMs);
     const elapsed=options.paused===true&&selection===lastSelection?lastElapsed:suppliedElapsed;
     const view=views[Math.floor((elapsed%duration)/TURN_MS)];
@@ -247,12 +253,12 @@
     hide(root,view==='spotter'); hide(journey,view!=='journey'); hide(connections,view!=='connections');
     if(root.dataset.view!==view) root.dataset.view=view;const direction=text(options.direction,80);hide(directionCue,view==='spotter'||!direction);if(directionCue.textContent!==direction)directionCue.textContent=direction;
     if(view!=='spotter'&&(changed||now-lastRender>=1000||now<lastRender)) {
-      if(view==='journey') renderJourney(selectedTrip,now); else renderConnections(trips,selectedTrip,now);
+      if(view==='journey') renderJourney(selectedTrip,now,demoMode); else renderConnections(trips,selectedTrip,now,demoMode);
       lastRender=now; lastSnapshot=snapshot;
     }
     lastView=view; lastSelection=selection; lastElapsed=elapsed;
     return {view,planeDurationMs:duration};
   }
 
-  window.SkyDeckFlightCinema=Object.freeze({update,timingFor});
+  window.SkyDeckFlightCinema=Object.freeze({update,timingFor,isDemoRecord,isDemoTrip:r=>!!demoTripFor(r)});
 })(window,document);

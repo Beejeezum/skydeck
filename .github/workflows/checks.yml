@@ -30,12 +30,15 @@ jobs:
       - run: python -m unittest discover -s ops -p 'test_*.py'
       - run: node tests/test-ambient-state.cjs
       - run: node tests/test-flight-cinema.cjs
+      - run: node tests/test-flight-demo.cjs
+      - run: node tests/test-demo-ui.cjs
+      - run: node tests/test-aircraft3d.cjs
       - run: node tests/test-legacy-tv.cjs
       - run: node tests/test-weather-mood.cjs
       - run: node tests/test-scene-motion.cjs
       - run: node tests/test-map-camera.cjs
       - run: node tests/test-map-clouds.cjs
-      - run: node --check assets/map-clouds.js && node --check assets/map-camera.js && node --check assets/scene-motion.js && node --check assets/ambient.js && node --check assets/flight-demo.js && node --check assets/flight-cinema.js && node --check assets/legacy-tv.js && node --check assets/weather-mood.js
+      - run: node --check assets/map-clouds.js && node --check assets/map-camera.js && node --check assets/scene-motion.js && node --check assets/ambient.js && node --check assets/aircraft3d.js && node --check assets/flight-demo.js && node --check assets/flight-cinema.js && node --check assets/legacy-tv.js && node --check assets/weather-mood.js
   public-api-contracts:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04

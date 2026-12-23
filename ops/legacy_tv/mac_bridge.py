@@ -43,12 +43,16 @@ def parse_config(argv=None):
     parser.add_argument('--identity', required=True)
     parser.add_argument('--known-hosts', required=True)
     parser.add_argument('--host', default='raspberrypi.local')
+    parser.add_argument('--fallback-host', default=None,
+                        help='Optional second address of the same pinned-key Pi; never changes trust.')
     parser.add_argument('--host-key-alias', default='skydeck-tv')
     parser.add_argument('--user', default='pi', choices=['pi'])
     parser.add_argument('--remote-helper', default=REMOTE_HELPER)
     parser.add_argument('--ready-timeout', default=30, type=int)
     args = parser.parse_args(argv)
-    for value in (args.host, args.host_key_alias):
+    for value in (args.host, args.host_key_alias, args.fallback_host):
+        if value is None:
+            continue
         if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.-]{0,252}', value):
             raise ValueError('Invalid SSH host')
     if (not re.fullmatch(r'/usr/local/lib/skydeck-preview/[A-Za-z0-9_-]+\.py', args.remote_helper)
@@ -78,18 +82,18 @@ def ssh_base(config):
     return result
 
 
-def forward_command(config):
+def forward_command(config, host=None):
     # Clear configured forwards first, then permit exactly this explicit one.
     # -F /dev/null already excludes user/system SSH configuration.
     command = ssh_base(config)
     command[command.index('ClearAllForwardings=yes')] = 'ClearAllForwardings=no'
-    return command + ['-N', '-R', FORWARD, config.user + '@' + config.host]
+    return command + ['-N', '-R', FORWARD, config.user + '@' + (host or config.host)]
 
 
-def ready_command(config):
+def ready_command(config, host=None):
     remote = ' '.join(shlex.quote(value) for value in (
         '/usr/bin/python2.7', config.remote_helper, '--timeout', str(config.ready_timeout)))
-    return ssh_base(config) + [config.user + '@' + config.host, remote]
+    return ssh_base(config) + [config.user + '@' + (host or config.host), remote]
 
 
 def stop_process(process):
@@ -118,13 +122,14 @@ class Bridge:
         self.wait = wait if wait is not None else self.stop.wait
         self.log = log if log is not None else lambda message: print(message, flush=True)
         self.primary = self.readiness = None
+        self.active_host = None
 
     def spawn(self, command):
         return self.popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                           stderr=subprocess.DEVNULL, close_fds=True)
 
     def check_ready(self):
-        self.readiness = self.spawn(ready_command(self.config))
+        self.readiness = self.spawn(ready_command(self.config, self.active_host))
         deadline = self.clock() + self.config.ready_timeout + 15
         try:
             while not self.stop.is_set() and self.primary.poll() is None:
@@ -139,10 +144,11 @@ class Bridge:
             stop_process(self.readiness)
             self.readiness = None
 
-    def one_connection(self):
+    def one_connection(self, host=None):
         confirmed = False
         try:
-            self.primary = self.spawn(forward_command(self.config))
+            self.active_host = host or self.config.host
+            self.primary = self.spawn(forward_command(self.config, self.active_host))
             self.wait(1)
             if self.stop.is_set() or self.primary.poll() is not None:
                 return False
@@ -167,17 +173,31 @@ class Bridge:
             self.readiness = None
             stop_process(self.primary)
             self.primary = None
+            self.active_host = None
 
     def run(self, max_cycles=None):
         delay, cycles = 5, 0
+        hosts = [self.config.host]
+        fallback = getattr(self.config, 'fallback_host', None)
+        if fallback and fallback != self.config.host:
+            hosts.append(fallback)
+        index = 0
         try:
             while not self.stop.is_set() and (max_cycles is None or cycles < max_cycles):
-                confirmed = self.one_connection()
+                confirmed = self.one_connection(hosts[index])
                 cycles += 1
                 if self.stop.is_set() or (max_cycles is not None and cycles >= max_cycles):
                     break
-                self.wait(delay)
-                delay = 5 if confirmed else min(60, delay * 2)
+                if confirmed:
+                    index, delay = 0, 5
+                    self.wait(delay)
+                elif index + 1 < len(hosts):
+                    index += 1
+                    self.wait(1)
+                else:
+                    index = 0
+                    self.wait(delay)
+                    delay = min(60, delay * 2)
         finally:
             stop_process(self.readiness)
             stop_process(self.primary)
