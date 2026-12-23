@@ -15,6 +15,10 @@ Never paste the key into chat, a browser URL, a shell command argument, source f
 
 The connector budget is **500 total lookup attempts/day and 16,000/month**, including retries. Normal Flight Status lookup costs **2 units**: the monthly cap therefore reserves at most **32,000 of 40,000 units**, leaving headroom. Daily limits can make the realized total lower. Flight-plan extras remain disabled; they can double the charge. This is a local application cap, not a provider-enforced dollar limit or a promise that every flight within 25 NM receives a route. [Pricing and unit costs](https://aerodatabox.com/pricing), [official API contract](https://doc.aerodatabox.com/docs/openapi-direct-v1.json).
 
+Durable pacing spreads those calls through the day: a small burst of three, then one reservation every 180 seconds on average. Idle credit is capped at three. The pacing reservation and spending totals are saved atomically before transport and shared across restarts/processes. Daily, monthly and six-per-minute limits still apply. A paced request waits without becoming a negative route result. This trades lookup frequency for continuous coverage; cached route freshness is unchanged.
+
+The usage ledger upgrades from version 1 to version 2 while preserving totals and authentication pause state. Version 2 adds the next pacing timestamp. Older connector versions reject this newer ledger safely; a code rollback does not roll back spending history.
+
 ADS-B supplies positions. Route matching must select the current dated flight for that aircraft using status, times and available location; a reused callsign alone is insufficient. Ambiguous, schedule-only, missing or stale matches stay unavailable. General aviation and individual airport coverage vary. Paid data cannot guarantee every aircraft's trip. [Coverage](https://aerodatabox.com/data-coverage).
 
 Provider data is cached only as needed for this feature and deleted within the standard **seven-day** maximum. No permanent route database, raw-data redistribution or public API-key proxy is included. [AeroDataBox terms](https://aerodatabox.com/terms).

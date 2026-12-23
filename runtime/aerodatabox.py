@@ -5,7 +5,8 @@ conflict, active airborne status, fresh location and a plausible UTC trip window
 Movement times can be estimates and are never labelled actual. Routes are RAM
 only, at most five minutes; raw responses/locations/ownership are never emitted.
 Every Tier2 lookup reserves two units BEFORE transport in an external atomic
-ledger: <=500 calls/UTC day, <=16000/UTC month, <=6/rolling minute. Invalid or
+ledger: 20 calls/hour average (burst 3), <=500 calls/UTC day,
+<=16000/UTC month, <=6/rolling minute. Invalid or
 unwritable ledgers fail closed. Credential rotation preserves reserved totals.
 Official spec: https://doc.aerodatabox.com/docs/openapi-direct-v1.json
 Pricing/terms: https://aerodatabox.com/pricing / https://aerodatabox.com/terms
@@ -24,6 +25,7 @@ DOCS='https://aerodatabox.com/docs'
 KEY_ENV='SKY_DECK_AERODATABOX_KEY'
 KEY_NAME='aerodatabox-key.txt'
 DAILY_LIMIT,MONTHLY_LIMIT,REQUESTS_PER_MINUTE=500,16000,6
+PACING_INTERVAL_SECONDS,PACING_BURST=180,3
 MAX_PENDING,MAX_CACHE,CACHE_SECONDS,ERROR_SECONDS=12,256,300,600
 MIN_SUCCESS_REFRESH_SECONDS=60
 MAX_RESPONSE=2*1024*1024
@@ -31,7 +33,10 @@ ACTIVE_STATUSES=('EnRoute','Departed','Approaching')
 PAUSE_HTTP={401,402,403}
 HEX=re.compile(r'^[0-9A-F]{6}$')
 TAG=re.compile(r'^[0-9a-f]{64}$')
-class Blocked(RuntimeError):pass  # Fixed safe codes only, never provider text.
+class Blocked(RuntimeError):
+    # Fixed safe codes only, never provider text. Retry time is a local ledger value.
+    def __init__(self,code,retry_at=None):
+        super().__init__(code);self.retry_at=retry_at
 
 def iso(value=None):return datetime.fromtimestamp(time.time() if value is None else value,timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
 def timestamp(value):
@@ -148,15 +153,21 @@ class UsageLedger:
         if marker and private_file(self.marker,16)!=b'1\n':raise Blocked('invalid-usage-ledger')
         if not self.path.exists() and not self.path.is_symlink():
             if marker:raise Blocked('missing-usage-ledger')
-            return dict(version=1,day=day,month=month,daily=0,monthly=0,lifetime=0,lastReservedAt=iso(now),recent=[],credentialId='',paused=None)
+            return dict(version=2,day=day,month=month,daily=0,monthly=0,lifetime=0,lastReservedAt=iso(now),recent=[],credentialId='',paused=None,paceTat=now)
         data=json.loads(private_file(self.path,65536),object_pairs_hook=unique,parse_constant=reject_constant)
         fields={'version','day','month','daily','monthly','lifetime','lastReservedAt','recent','credentialId','paused'}
-        if not isinstance(data,dict) or set(data)!=fields or data['version']!=1:raise Blocked('invalid-usage-ledger')
+        if not isinstance(data,dict) or type(data.get('version')) is not int or data['version'] not in (1,2):raise Blocked('invalid-usage-ledger')
+        if set(data)!=(fields if data['version']==1 else fields|{'paceTat'}):raise Blocked('invalid-usage-ledger')
         if date.fromisoformat(data['day']).isoformat()!=data['day'] or data['month']!=data['day'][:7]:raise Blocked('invalid-usage-ledger')
         if any(isinstance(data[k],bool) or not isinstance(data[k],int) for k in ('daily','monthly','lifetime')):raise Blocked('invalid-usage-ledger')
         if not 0<=data['daily']<=DAILY_LIMIT or not data['daily']<=data['monthly']<=MONTHLY_LIMIT or data['lifetime']<data['monthly']:raise Blocked('invalid-usage-ledger')
         last=timestamp(data['lastReservedAt'])
         if last is None or iso(last)[:10]!=data['day'] or now<last or day<data['day']:raise Blocked('invalid-usage-ledger')
+        if data['version']==1:
+            # Old callers already spent units: do not grant a new burst on upgrade.
+            data.update(version=2,paceTat=last+PACING_BURST*PACING_INTERVAL_SECONDS)
+        tat=data['paceTat']
+        if type(tat) not in (int,float) or number(tat) is None or not last<=tat<=last+PACING_BURST*PACING_INTERVAL_SECONDS+1:raise Blocked('invalid-usage-ledger')
         if not TAG.fullmatch(data['credentialId']):raise Blocked('invalid-usage-ledger')
         recent=data['recent']
         if not isinstance(recent,list) or len(recent)>REQUESTS_PER_MINUTE or any(number(v) is None or v>last+1 or v<last-61 for v in recent):raise Blocked('invalid-usage-ledger')
@@ -178,7 +189,9 @@ class UsageLedger:
             recent=[v for v in data['recent'] if now-v<60]
             if data['daily']>=DAILY_LIMIT or data['monthly']>=MONTHLY_LIMIT:raise Blocked('usage-budget-exhausted')
             if len(recent)>=REQUESTS_PER_MINUTE:raise Blocked('request-rate-limited')
-            data.update(daily=data['daily']+1,monthly=data['monthly']+1,lifetime=data['lifetime']+1,lastReservedAt=iso(now),recent=recent+[now])
+            retry_at=data['paceTat']-(PACING_BURST-1)*PACING_INTERVAL_SECONDS
+            if now<retry_at:raise Blocked('usage-paced',retry_at=retry_at)
+            data.update(daily=data['daily']+1,monthly=data['monthly']+1,lifetime=data['lifetime']+1,lastReservedAt=iso(now),recent=recent+[now],paceTat=max(now,data['paceTat'])+PACING_INTERVAL_SECONDS)
             self._save(data)
             return dict(dailyUsed=data['daily'],monthlyUsed=data['monthly'],reservedUnits=data['monthly']*2,dailyLimit=DAILY_LIMIT,monthlyLimit=MONTHLY_LIMIT)
         except Blocked:raise
@@ -417,9 +430,10 @@ class AeroDataBox:
                     defer=max(60,min(600,delay if delay is not None else 60));error='provider-rate-limited'
                 elif exc.code not in (204,404,451):error='upstream-unavailable'
             except Blocked as exc:
-                safe={'invalid-key','not-configured','credential-changed','invalid-usage-ledger','missing-usage-ledger','usage-ledger-busy','usage-budget-exhausted','request-rate-limited','authentication-or-billing-paused','invalid-request','unexpected-redirect','invalid-provider-response','unsafe-private-file','invalid-private-file'}
+                safe={'invalid-key','not-configured','credential-changed','invalid-usage-ledger','missing-usage-ledger','usage-ledger-busy','usage-budget-exhausted','request-rate-limited','usage-paced','authentication-or-billing-paused','invalid-request','unexpected-redirect','invalid-provider-response','unsafe-private-file','invalid-private-file'}
                 error=str(exc) if str(exc) in safe else 'upstream-unavailable'
                 if error=='request-rate-limited':defer=60
+                elif error=='usage-paced':defer=max(1,min(PACING_INTERVAL_SECONDS,(exc.retry_at or self.clock()+PACING_INTERVAL_SECONDS)-self.clock()))
                 elif error=='usage-ledger-busy':defer=5
                 elif not attempted:defer=ERROR_SECONDS
             except Exception:error='upstream-unavailable'
@@ -439,7 +453,7 @@ class AeroDataBox:
                             self._cache[key]=dict(value=result,attemptedAt=now,nextAt=next_at)
                             while len(self._cache)>MAX_CACHE:self._cache.popitem(last=False)
                         if defer:self._defer_until=max(self._defer_until,now+defer)
-                        if error in ('request-rate-limited','usage-ledger-busy','provider-rate-limited'):
+                        if error in ('request-rate-limited','usage-paced','usage-ledger-busy','provider-rate-limited'):
                             # A deferred lookup has not earned a negative cache entry.
                             # Keep it and the remaining FIFO ahead of newly arriving work.
                             self._pending=OrderedDict.fromkeys(([key] if key in self._lookup_keys else [])+list(self._pending))
@@ -451,7 +465,7 @@ class AeroDataBox:
                             self._pending.clear()
                     if error in ('usage-budget-exhausted','invalid-usage-ledger','missing-usage-ledger','authentication-or-billing-paused'):
                         self._pending.clear()
-            if error in ('request-rate-limited','usage-budget-exhausted','invalid-usage-ledger','missing-usage-ledger','usage-ledger-busy','authentication-or-billing-paused','provider-rate-limited'):return
+            if error in ('request-rate-limited','usage-paced','usage-budget-exhausted','invalid-usage-ledger','missing-usage-ledger','usage-ledger-busy','authentication-or-billing-paused','provider-rate-limited'):return
     def enrich(self,rows,selected_ids,lookup_ids=None):
         """Retain selected regional routes; only focused lookup IDs may spend units.
 
@@ -500,12 +514,13 @@ class AeroDataBox:
             refreshing=bool(self._worker and self._worker.is_alive())
             error=config_error or self._error
             if not self._configured:status='unavailable' if config_error else 'not-configured'
-            elif error:status='paused' if error=='authentication-or-billing-paused' else 'limited' if error in ('usage-budget-exhausted','request-rate-limited','provider-rate-limited') else 'unavailable'
+            elif error:status='paused' if error=='authentication-or-billing-paused' else 'limited' if error in ('usage-budget-exhausted','request-rate-limited','usage-paced','provider-rate-limited') else 'unavailable'
             else:status='current' if matched else 'loading' if refreshing or self._pending else 'unconfirmed'
             state=dict(status=status,source='AeroDataBox',sourceUrl=DOCS,configured=self._configured,
                        refreshing=refreshing,matchedCount=matched,selectedCount=len(wanted),pendingCount=len(self._pending),
                        pendingLimit=MAX_PENDING,cacheTtlSeconds=CACHE_SECONDS,errorCooldownSeconds=ERROR_SECONDS,
                        dailyLimit=DAILY_LIMIT,monthlyLimit=MONTHLY_LIMIT,requestBudgetPerMinute=REQUESTS_PER_MINUTE,
+                       pacingCallsPerHour=3600/PACING_INTERVAL_SECONDS,pacingBurst=PACING_BURST,
                        error=error,retryAt=iso(self._defer_until) if self._defer_until>now else None,fetchedAt=max((entry['value']['route']['fetchedAt'] for entry in self._cache.values() if entry.get('value')),default=None))
             state.update(self._usage)
         return result,state

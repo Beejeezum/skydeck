@@ -140,6 +140,8 @@ class PrivateStateTests(unittest.TestCase):
         self.assertEqual(first['dailyUsed'],1);self.assertEqual(second['monthlyUsed'],2);self.assertEqual(second['reservedUnits'],4)
         self.assertEqual(self.ledger.path.stat().st_mode&0o777,0o600)
         self.assertEqual(json.loads(self.ledger.path.read_text())['lifetime'],2);self.assertNotIn(KEY,self.ledger.path.read_text())
+    @patch.object(a,'PACING_INTERVAL_SECONDS',1)
+    @patch.object(a,'PACING_BURST',6)
     def test_rolling_minute_limit_survives_new_instance(self):
         for _ in range(6):self.ledger.reserve(TAG)
         with self.assertRaisesRegex(a.Blocked,'request-rate-limited'):a.UsageLedger(self.state,lambda:self.clock[0]).reserve(TAG)
@@ -183,6 +185,7 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(secret,self.env[a.KEY_ENV]);self.assertNotIn(secret,url)
         self.assertTrue(self.engine.ledger.path.is_file())
         reserved=json.loads(self.engine.ledger.path.read_text());self.assertGreaterEqual(reserved['daily'],len(self.calls)+1)
+        self.assertEqual(reserved['version'],2);self.assertGreater(reserved['paceTat'],self.clock[0])
         self.calls.append(url);hex_code=url.split('/')[5] if False else a.urllib.parse.urlsplit(url).path.split('/')[3]
         value=flight(callSign='EXM'+hex_code[-3:],aircraft={'modeS':hex_code,'reg':'G-TEST'})
         value['location']['reportedAtUtc']=a.iso(self.clock[0]-5)
@@ -235,6 +238,8 @@ class EngineTests(unittest.TestCase):
             self.assertFalse(self.engine._pending)
         finally:release.set();self.engine._worker.join(3)
         self.assertEqual(len(self.calls),1);self.assertEqual(row,before);self.assertFalse(self.engine._inflight)
+    @patch.object(a,'PACING_INTERVAL_SECONDS',1)
+    @patch.object(a,'PACING_BURST',6)
     def test_local_rate_limit_leaves_unrequested_candidates_due(self):
         rows=[self.row('%06X'%i) for i in range(0x100,0x108)]
         result,status=self.step(rows);self.assertEqual(len(self.calls),6)
@@ -293,6 +298,8 @@ class EngineTests(unittest.TestCase):
         self.clock[0]+=2;result,status=self.step()
         self.assertNotIn('route',result[0]);self.assertEqual(len(self.calls),1)
         self.clock[0]+=58;self.step();self.assertEqual(len(self.calls),2)
+    @patch.object(a,'PACING_INTERVAL_SECONDS',1)
+    @patch.object(a,'PACING_BURST',6)
     def test_new_sourced_commercial_callsigns_precede_tail_numbers_and_military(self):
         ga=[dict(self.row('%06X'%i),callsign='N'+str(i)) for i in range(0x100,0x106)]
         operator=dict(name='Example Air',sourceUrl='https://api.adsbdb.com/v0/callsign/EXM123')
@@ -303,6 +310,8 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(looked_up[:2],['000200','000201']);self.assertEqual(len(looked_up),6)
         self.assertEqual(a.request_priority(dict(commercial[0],operator={'name':'Unattributed Air'})),1)
         self.assertEqual(a.request_priority(military),2)
+    @patch.object(a,'PACING_INTERVAL_SECONDS',1)
+    @patch.object(a,'PACING_BURST',6)
     def test_waiting_fifo_survives_throttle_ahead_of_new_priority_aircraft(self):
         rows=[dict(self.row('%06X'%i),callsign='N'+str(i)) for i in range(0x100,0x108)]
         self.step(rows);self.assertEqual(len(self.engine._pending),2)
@@ -353,3 +362,89 @@ class EngineTests(unittest.TestCase):
         self.env[a.KEY_ENV]=KEY+'-new'
         result,status=self.step([row],focus)
         self.assertFalse(self.calls);self.assertEqual(status['error'],'usage-budget-exhausted')
+    def test_global_pacing_defers_without_negative_cache_and_keeps_waiting_fifo(self):
+        rows=[self.row('%06X'%i) for i in range(0x100,0x108)]
+        result,status=self.step(rows)
+        self.assertEqual(len(self.calls),3);self.assertEqual(len(self.engine._cache),3)
+        self.assertEqual(len(self.engine._pending),5);self.assertEqual(status['error'],'usage-paced')
+        self.assertEqual(status['retryAt'],a.iso(NOW+180));self.assertEqual(status['pacingBurst'],3)
+        self.clock[0]+=179;rows=[dict(row,observedAt=a.iso(self.clock[0]-2)) for row in rows]
+        self.step(rows);self.assertEqual(len(self.calls),3)
+        self.clock[0]+=1;rows=[dict(row,observedAt=a.iso(self.clock[0]-2)) for row in rows]
+        priority=dict(self.row('000200'),operator=dict(name='Example Air',sourceUrl='https://api.adsbdb.com/v0/callsign/EXM200'))
+        self.step([priority]+rows)
+        self.assertEqual(len(self.calls),4)
+        self.assertEqual(a.urllib.parse.urlsplit(self.calls[-1]).path.split('/')[3],'000103')
+    def test_failed_http_attempts_also_consume_pacing_before_transport(self):
+        def failed(url,key):
+            self.fake(url,key)
+            raise OSError('synthetic network failure')
+        self.engine.fetcher=failed
+        rows=[self.row('%06X'%i) for i in range(0x100,0x105)]
+        result,status=self.step(rows)
+        self.assertEqual(len(self.calls),3);self.assertEqual(status['error'],'usage-paced')
+        data=json.loads(self.engine.ledger.path.read_text())
+        self.assertEqual(data['daily'],3);self.assertEqual(data['paceTat'],NOW+540)
+
+class DurablePacingTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.state=Path(self.tmp.name);self.clock=[NOW];self.ledger=a.UsageLedger(self.state,lambda:self.clock[0])
+    def test_three_startup_calls_then_one_every_three_minutes(self):
+        for _ in range(3):self.ledger.reserve(TAG)
+        with self.assertRaises(a.Blocked) as blocked:self.ledger.reserve(TAG)
+        self.assertEqual(str(blocked.exception),'usage-paced');self.assertEqual(blocked.exception.retry_at,NOW+180)
+        data=json.loads(self.ledger.path.read_text());self.assertEqual((data['version'],data['daily'],data['paceTat']),(2,3,NOW+540))
+        self.clock[0]+=179.99
+        with self.assertRaisesRegex(a.Blocked,'usage-paced'):self.ledger.reserve(TAG)
+        self.clock[0]=NOW+180;self.assertEqual(self.ledger.reserve(TAG)['dailyUsed'],4)
+        with self.assertRaisesRegex(a.Blocked,'usage-paced'):self.ledger.reserve(TAG)
+    def test_idle_refill_is_capped_at_three_and_sustained_rate_is_twenty_per_hour(self):
+        for _ in range(3):self.ledger.reserve(TAG)
+        for tick in range(1,21):
+            self.clock[0]=NOW+tick*180;self.ledger.reserve(TAG)
+            with self.assertRaisesRegex(a.Blocked,'usage-paced'):self.ledger.reserve(TAG)
+        self.assertEqual(json.loads(self.ledger.path.read_text())['daily'],23)
+        self.clock[0]+=36000
+        for _ in range(3):self.ledger.reserve(TAG)
+        with self.assertRaisesRegex(a.Blocked,'usage-paced'):self.ledger.reserve(TAG)
+    def test_restart_and_key_rotation_do_not_reset_pacing(self):
+        for _ in range(3):a.UsageLedger(self.state,lambda:self.clock[0]).reserve(TAG)
+        other_tag=hashlib.sha256((KEY+'-rotated').encode()).hexdigest()
+        with self.assertRaisesRegex(a.Blocked,'usage-paced'):a.UsageLedger(self.state,lambda:self.clock[0]).reserve(other_tag)
+        self.clock[0]+=180
+        self.assertEqual(a.UsageLedger(self.state,lambda:self.clock[0]).reserve(other_tag)['dailyUsed'],4)
+    def test_v1_migration_preserves_counts_and_does_not_grant_a_new_burst(self):
+        self.ledger.reserve(TAG);data=json.loads(self.ledger.path.read_text());data['version']=1;data.pop('paceTat')
+        self.ledger.path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(a.Blocked,'usage-paced'):self.ledger.reserve(TAG)
+        self.clock[0]+=180;self.assertEqual(self.ledger.reserve(TAG)['dailyUsed'],2)
+        migrated=json.loads(self.ledger.path.read_text())
+        self.assertEqual(migrated['version'],2);self.assertEqual(migrated['lifetime'],2)
+        with self.assertRaisesRegex(a.Blocked,'usage-paced'):self.ledger.reserve(TAG)
+    def test_invalid_pacing_state_fails_closed(self):
+        self.ledger.reserve(TAG);good=json.loads(self.ledger.path.read_text())
+        for tat in (float('nan'),float('inf'),True,'123',NOW-1,NOW+10000):
+            bad=dict(good,paceTat=tat);self.ledger.path.write_text(json.dumps(bad))
+            with self.assertRaisesRegex(a.Blocked,'invalid-usage-ledger'):self.ledger.reserve(TAG)
+        self.ledger.path.write_text(json.dumps(good));self.clock[0]-=1
+        with self.assertRaisesRegex(a.Blocked,'invalid-usage-ledger'):self.ledger.reserve(TAG)
+    def test_cross_instance_lock_and_atomic_reservation_do_not_double_spend(self):
+        entered=threading.Event();release=threading.Event();outcome=[];original=a.atomic
+        def held(path,body):
+            if path==self.ledger.path:entered.set();release.wait(2)
+            return original(path,body)
+        def reserve():
+            try:outcome.append(self.ledger.reserve(TAG))
+            except Exception as exc:outcome.append(exc)
+        with patch.object(a,'atomic',side_effect=held):
+            worker=threading.Thread(target=reserve);worker.start()
+            try:
+                self.assertTrue(entered.wait(.5))
+                with self.assertRaisesRegex(a.Blocked,'usage-ledger-busy'):
+                    a.UsageLedger(self.state,lambda:self.clock[0]).reserve(TAG)
+            finally:release.set();worker.join(3)
+        self.assertEqual(outcome[0]['dailyUsed'],1)
+        for _ in range(2):a.UsageLedger(self.state,lambda:self.clock[0]).reserve(TAG)
+        with self.assertRaisesRegex(a.Blocked,'usage-paced'):self.ledger.reserve(TAG)
+        data=json.loads(self.ledger.path.read_text());self.assertEqual(data['daily'],3);self.assertEqual(data['paceTat'],NOW+540)
