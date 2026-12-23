@@ -8,6 +8,8 @@ work/living-room-lab/.venv/bin/python outputs/living-room-lab/runtime/companion.
 
 Or double-click **Start Sky Deck.command** in the parent folder. The default is `http://127.0.0.1:8765`; `SKY_DECK_PORT=8766` selects an isolated smoke port. The server binds to loopback and does not terminate other processes.
 
+Skybox can receive a viewing preference from the private state file `tv-preferences.json`: `{"target":"skybox","revision":"unique-change-token","minimumElevation":5}`. Use a new revision for each requested change; elevation is an integer from 0 to 80 in 5° steps. The legacy TV client applies a new revision once and saves the revision and value together. Later controller changes remain saved. Modern Mac clients ignore this TV preference. Removing the file leaves the saved client choice in place; restore 10° through the controller or a new revision. This adds no HTTP write endpoint or paid data requests.
+
 ## Paths and modules
 
 `SKY_DECK_STATIC_DIR` defaults to the parent output folder. `SKY_DECK_STATE_DIR` defaults to workspace `work/living-room-lab`, outside the served source. Keep home configuration, orbital elements and all imagery/astronomy/discovery caches there. Set the state directory explicitly when moving the package. This workspace already has its private inputs and tested Python environment; requirements are pinned in `requirements.txt`.

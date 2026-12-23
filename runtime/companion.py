@@ -24,6 +24,7 @@ import urllib.request
 
 from regional_map import ObservedTrails, RegionalMap, normalized_angle
 from spotting import (METAR_URL, METAR_LEGACY_URL, needs_weather, normalize_metar, select_spotting, select_regional_traffic)
+from tv_preferences import read_tv_preferences
 
 MODULE_DIR = Path(__file__).resolve().parent
 PROJECT = MODULE_DIR.parents[2]
@@ -617,7 +618,8 @@ class DashboardService:
                                       for name, status in statuses.items()}
         return dict(generatedAt=utc_iso(), location='Boca Raton home', timeZone='America/New_York',
                     roomHeadingDegrees=ROOM_HEADING_DEGREES, weather=values['weather'], aircraft=values['aircraft'],
-                    sky=values['sky'], sourceStatus=statuses, map=map_data, nasa=nasa, clouds=clouds)
+                    sky=values['sky'], sourceStatus=statuses, map=map_data, nasa=nasa, clouds=clouds,
+                    tvPreferences=read_tv_preferences(STATE))
 
 
 def health_payload(server):
