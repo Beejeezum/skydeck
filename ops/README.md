@@ -1,6 +1,6 @@
 # Sky Deck release operations
 
-Prepared local tooling, not an installed Pi service. The current Pi runs Recalbox 17.12 from 2017 and lacks the modern browser/runtime Sky Deck needs. A supported Debian/Raspberry Pi OS desktop, a validated ARM64 dependency environment, and actual Pi/controller/TV testing are prerequisites. This work did not change the Pi, register services, or deploy a server.
+The release-package tooling below targets a future supported Pi-local runtime. It is separate from the temporary living-room deployment: the Mac runs the companion, and a loopback SSH bridge feeds the Pi’s existing Raspbian Chromium60 kiosk. The TV and Buffalo left/right controls have been confirmed. Private state is canonical under the Mac’s `~/Library/Application Support/SkyDeck/state`; preserve its single usage ledger during updates. See [Architecture](../Architecture.md) for the current preview and its Mac dependency.
 
 `skydeck_ops.py` uses Python's standard library for versioned builds, integrity verification, safe staging, atomic activation, and rollback. Private state stays outside releases. Environments are versioned by requirements digest so an older release can recover its matching dependencies.
 
@@ -102,6 +102,6 @@ Service journal rate limits bound bursts. Disk retention is system-wide: `exampl
 - `/api/dashboard`: current application/source-summary contract.
 - `/api/map/imagery/near`, `/wide`, `/api/nasa/image/{id}`: existing private-cache image routes.
 
-`check` targets activated packages; an unversioned desktop tree has no generated `/release.json`. Offline tests cover malicious archives, private-file exclusion, required assets, tampering, activation/rollback, pointer-sync failures, process/static version mismatch, and provider fixtures. They do not establish Pi performance, Linux service startup, continuous uptime or live provider availability. No deployment was performed.
+`check` targets activated packages; an unversioned desktop tree has no generated `/release.json`. Offline tests cover malicious archives, private-file exclusion, required assets, tampering, activation/rollback, pointer-sync failures, process/static version mismatch, and provider fixtures. They do not establish Pi performance, Linux service startup, continuous uptime or live provider availability. These package tests do not attest the separate temporary TV bridge.
 
 [API_MAINTENANCE.md](API_MAINTENANCE.md) separates data refresh, provider-contract checks, application releases and OS maintenance.

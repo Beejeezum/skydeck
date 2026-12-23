@@ -1,0 +1,19 @@
+/* The coordinator owns photo/caption motion only after finding both buffers. */
+html.scene-motion-active .photograph,
+html.scene-motion-active .photograph.visible {
+  animation: none !important;
+  transition: none !important;
+  will-change: opacity;
+}
+html.scene-motion-active .story.is-changing { animation: none !important; }
+html.scene-motion-active .scene-motion-caption {
+  animation: none !important;
+  transition: none !important;
+  will-change: opacity;
+}
+html.legacy-tv.scene-motion-active .photograph,
+html.legacy-tv.scene-motion-active .scene-motion-caption { transform: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html.scene-motion-active .photograph,
+  html.scene-motion-active .scene-motion-caption { transform: none !important; will-change: auto; }
+}

@@ -89,6 +89,23 @@ class FlightDataIntegrationTests(unittest.TestCase):
             service.dashboard(flight_lookup_ids='auto')
         self.assertEqual(calls, [(['abc001'], []), (['abc001'], ['abc001']), (['abc001'], ['abc001'])])
 
+    def test_auto_focus_skips_airport_traffic_and_unknown_elevation(self):
+        calls = []
+        def flights(rows, ids, lookup_ids=None):
+            calls.append(lookup_ids)
+            return rows, {'status': 'unconfirmed'}
+        service = self.service(flights)
+        self.rows = [dict(self.rows[0], id='abc%03d' % i, hex='abc%03d' % i,
+                          elevation=elevation)
+                     for i, elevation in enumerate((None, 0, 9.99, 91, 10, 20))]
+        with patch.object(companion.time, 'time', return_value=NOW):
+            service.dashboard(flight_lookup_ids='auto')
+            self.rows = self.rows[:5]
+            service.dashboard(flight_lookup_ids='auto')
+            self.rows = self.rows[:4]
+            service.dashboard(flight_lookup_ids='auto')
+        self.assertEqual(calls, [['abc005'], ['abc004'], []])
+
     def test_lookup_query_requires_local_app_and_one_valid_focus(self):
         query = 'flightView=aircraft&focus=ABC123'
         self.assertEqual(companion.flight_lookup_request(query), [])

@@ -50,14 +50,14 @@ test('one current trip adds exactly one eighteen-second Journey phase',()=>{
     const state=h.update(r,[r],elapsed);assert.equal(state.view,expected);assert.equal(state.planeDurationMs,36000);
   }
   h.update(r,[r],18000);const section=h.find('fc-journey');assert.match(section.textContent,/JFK/);assert.match(section.textContent,/FLL/);
-  assert.match(section.textContent,/Example Airline/);assert.match(section.textContent,/Boeing 737-800/);assert.equal(h.root.dataset.view,'journey');
+  assert.match(section.textContent,/Example Airline/);assert.doesNotMatch(section.textContent,/Boeing 737-800|Reported departure|Airport$/);assert.equal(h.all('fc-time',section).length,1);assert.equal(h.root.dataset.view,'journey');
 });
 test('two distinct fresh matched trips enable all three phases for fifty-four seconds',()=>{
   const h=harness(),a=record(),b=record('abc002','LAX','MIA');
   for(const [elapsed,view] of [[0,'spotter'],[18000,'journey'],[36000,'connections'],[53999,'connections'],[54000,'spotter']]) {
     const state=h.update(a,[a,b],elapsed);assert.equal(state.view,view);assert.equal(state.planeDurationMs,54000);
   }
-  h.update(a,[a,b],36000);assert.match(h.find('fc-connections').textContent,/2 matched flights nearby/);
+  h.update(a,[a,b],36000);assert.match(h.find('fc-connections').attributes['aria-label'],/2 matched flights nearby/);
 });
 test('Connections can use other matched flights when the selected plane has no confirmed trip',()=>{
   const h=harness(),selected={...record('abc003'),route:{verified:false}},a=record(),b=record('abc002');
@@ -66,7 +66,7 @@ test('Connections can use other matched flights when the selected plane has no c
 });
 test('flight IDs deduplicate records; conflicting and absent IDs cannot pad a network',()=>{
   const h=harness(),a=record(),duplicate={...a,id:'abc002',hex:'abc002'},b=record('abc003','LAX','MIA');
-  h.update(a,[a,duplicate,b],36000);assert.match(h.find('fc-connections').textContent,/2 matched flights nearby/);
+  h.update(a,[a,duplicate,b],36000);assert.match(h.find('fc-connections').attributes['aria-label'],/2 matched flights nearby/);
   assert.equal(h.update(a,[a,duplicate],36000).planeDurationMs,36000);
   const conflict={...duplicate,route:{...duplicate.route,destination:'BOS'}};
   assert.equal(h.update(a,[a,conflict,b],36000).planeDurationMs,36000);
@@ -81,14 +81,14 @@ test('route expiry changes availability immediately between throttled DOM render
 });
 test('an expired network member disappears immediately while two valid trips remain',()=>{
   const h=harness(),a=record(),b=record('abc002'),c=record('abc003','LAX','MIA');b.route.expiresAt=stamp(NOW+50);
-  h.update(a,[a,b,c],36000);assert.match(h.find('fc-connections').textContent,/3 matched flights nearby/);
-  const state=h.update(a,[a,b,c],36051,NOW+51);assert.equal(state.view,'connections');assert.match(h.find('fc-connections').textContent,/2 matched flights nearby/);
+  h.update(a,[a,b,c],36000);assert.match(h.find('fc-connections').attributes['aria-label'],/3 matched flights nearby/);
+  const state=h.update(a,[a,b,c],36051,NOW+51);assert.equal(state.view,'connections');assert.match(h.find('fc-connections').attributes['aria-label'],/2 matched flights nearby/);
 });
 test('time labels distinguish estimates and schedules, and format EST/EDT correctly',()=>{
-  const h=harness(),a=record();h.update(a,[a],18000);
-  let copy=h.find('fc-journey').textContent;assert.match(copy,/Reported departure/);assert.match(copy,/Expected arrival/);assert.match(copy,/EST/);assert.doesNotMatch(copy,/\bactual\b/i);
-  const summer=Date.UTC(2026,6,1,17),b=record('abc002','JFK','MIA',summer);b.route.departureTimeKind='scheduledTime';b.route.arrivalTimeKind='scheduledTime';
-  h.update(b,[b],18000,summer);copy=h.find('fc-journey').textContent;assert.match(copy,/Scheduled departure/);assert.match(copy,/Scheduled arrival/);assert.match(copy,/EDT/);
+  const h=harness(),a=record();a.route.departureAt=undefined;h.update(a,[a],18000);
+  let copy=h.find('fc-journey').textContent;assert.doesNotMatch(copy,/Reported departure|Aircraft/);assert.match(copy,/Expected arrival/);assert.match(copy,/EST/);assert.doesNotMatch(copy,/\bactual\b/i);
+  const summer=Date.UTC(2026,6,1,17),b=record('abc002','JFK','MIA',summer);b.route.departureTimeKind='scheduledTime';b.route.departureAt=undefined;b.route.arrivalTimeKind='scheduledTime';
+  h.update(b,[b],18000,summer);copy=h.find('fc-journey').textContent;assert.doesNotMatch(copy,/Scheduled departure/);assert.match(copy,/Scheduled arrival/);assert.match(copy,/EDT/);
 });
 test('only a current matched operator supplies the airline headline; provider strings remain text',()=>{
   const h=harness(),a=record();a.operator={name:'Unverified airline guess',verified:true,quality:'callsign-prefix'};
@@ -110,7 +110,7 @@ test('capped network nodes remain connected and highlight only the selected real
   const pairs=[['AAA','ZZZ'],['AAB','ZZY'],['AAC','ZZX'],['ZZZ','AAA'],['ZZY','AAB'],['ZZX','AAC']];
   const records=pairs.map(([from,to],index)=>record('abc00'+(index+1),from,to)),h=harness();h.update(records[0],records,36000);
   const section=h.find('fc-connections'),left=h.all('fc-node',h.find('fc-origins')),right=h.all('fc-node',h.find('fc-destinations')),flows=h.all('fc-flow',section);
-  assert.ok(left.length<=3&&right.length<=3);assert.ok(flows.length>0);assert.match(section.textContent,/6 matched flights nearby/);assert.match(section.textContent,/Current nearby snapshot/);
+  assert.ok(left.length<=3&&right.length<=3);assert.ok(flows.length>0);assert.match(section.attributes['aria-label'],/6 matched flights nearby/);assert.match(section.attributes['aria-label'],/Current nearby snapshot/);assert.equal(h.all('fc-node-count',section).length,0);assert.equal(h.all('fc-title',section).length,0);
   for(const node of left)assert.ok(flows.some(flow=>flow.attributes['data-origin']===node.dataset.airport));
   for(const node of right)assert.ok(flows.some(flow=>flow.attributes['data-destination']===node.dataset.airport));
   const highlighted=flows.filter(flow=>flow.className.includes('fc-is-selected'));assert.equal(highlighted.length,1);assert.equal(highlighted[0].attributes['data-origin'],'AAA');assert.equal(highlighted[0].attributes['data-destination'],'ZZZ');assert.equal(flows.at(-1),highlighted[0]);
@@ -124,6 +124,24 @@ test('pause holds the phase but never preserves an expired route',()=>{
 test('airport connection drawing contains no simulated plane progress or filed track',()=>{
   const h=harness(),a=record();h.update(a,[a],18000);
   const arc=h.find('fc-journey-arc');assert.equal(arc.children.filter(node=>node.tagName==='circle').length,2);
-  assert.ok(arc.children.every(node=>['path','circle'].includes(node.tagName)));assert.match(h.find('fc-journey').textContent,/Airport connection/);assert.doesNotMatch(h.find('fc-journey').textContent,/Time airborne|minutes remaining|filed route/i);
+  assert.ok(arc.children.every(node=>['path','circle'].includes(node.tagName)));assert.match(h.find('fc-journey').attributes['aria-label'],/Airport connection/);assert.doesNotMatch(h.find('fc-journey').textContent,/Time airborne|minutes remaining|filed route/i);
 });
+
+test('runway and revised departure timing stay approximate and time-based',()=>{
+ const h=harness(),a=record();let timing=h.api.timingFor(a,NOW);assert.ok(timing);assert.equal(timing.elapsedMs,1800000);assert.equal(timing.remainingMs,3600000);assert.equal(timing.fraction,1/3);assert.match(timing.summary,/≈30m elapsed.*Est. 1h left/);assert.match(timing.details,/may be estimated/);assert.match(timing.details,/not distance flown/);assert.doesNotMatch(timing.summary,/actual|airborne/i);
+ a.route.departureTimeKind='revisedTime';timing=h.api.timingFor(a,NOW);assert.match(timing.summary,/≈30m elapsed/);h.update(a,[a],18000);const progress=h.find('fc-time-progress');assert.ok(progress);assert.equal(+progress.attributes['data-time-progress'],1/3);assert.match(h.find('fc-journey-arc').attributes['aria-label'],/Time estimate, not the aircraft position/);
+});
+test('scheduled departure never supplies elapsed and scheduled arrival is explicit',()=>{
+ const h=harness(),a=record();a.route.departureTimeKind='scheduledTime';a.route.arrivalTimeKind='scheduledTime';const timing=h.api.timingFor(a,NOW);assert.equal(timing.elapsedMs,null);assert.doesNotMatch(timing.summary,/elapsed|airborne/i);assert.equal(timing.label,'Schedule estimate');assert.match(timing.summary,/Scheduled arrival in/);h.update(a,[a],18000);assert.match(h.find('fc-journey').textContent,/Schedule estimate/);
+});
+test('unusable, past, future, stale or demo timing cannot draw progress',()=>{
+ const h=harness(),a=record(),invalid=[{departureAt:undefined},{arrivalAt:'broken'},{departureAt:'2026-12-22T16:30:00'},{arrivalAt:stamp(NOW)},{arrivalAt:stamp(NOW-1)},{departureAt:stamp(NOW+1)},{arrivalAt:stamp(NOW-3600000)},{arrivalAt:stamp(NOW+90000000)},{departureTimeKind:'unknown'},{arrivalTimeKind:'runwayTime'},{flightId:undefined},{isDemo:true},{expiresAt:stamp(NOW)}];
+ for(const values of invalid){const r={...a,route:{...a.route,...values}};assert.equal(h.api.timingFor(r,NOW),null);h.update(r,[r],18000);assert.equal(h.all('fc-time-progress',h.find('fc-journey')).length,0);}
+ assert.equal(h.api.timingFor({...a,isDemo:true},NOW),null);assert.equal(h.api.timingFor({...a,observedAt:stamp(NOW-30001)},NOW),null);
+ const zero={...a,route:{...a.route,departureAt:stamp(NOW)}};assert.equal(h.api.timingFor(zero,NOW).fraction,0);
+});
+test('selected Connections progress uses only that fresh matched trip timing',()=>{
+ const h=harness(),a=record(),b=record('abc002','LAX','MIA');h.update(a,[a,b],36000);assert.equal(h.all('fc-flow-progress').length,1);assert.equal(+h.find('fc-flow-progress').attributes['data-time-progress'],1/3);assert.match(h.find('fc-connection-timing').textContent,/≈30m elapsed/);const noTimes={...a,route:{...a.route,arrivalAt:undefined}};h.update(noTimes,[noTimes,b],36000,NOW+1001);assert.equal(h.all('fc-flow-progress').length,0);assert.equal(h.all('fc-connection-timing').length,0);
+});
+
 console.log('PASS: '+tests.length+' flight-cinema checks\n'+tests.map(name=>' - '+name).join('\n')+'\nOffline DOM/state validation only; no network, keys, paid calls or browser/server access.');

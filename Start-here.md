@@ -1,10 +1,10 @@
-# Sky Deck — Mac preview
+# Sky Deck — TV and Mac preview
 
-Open [Sky Deck](http://127.0.0.1:8765/sky-deck-demo.html), [live Aircraft mode](http://127.0.0.1:8765/sky-deck-demo.html?view=aircraft), or [the three-plane design demo](http://127.0.0.1:8765/sky-deck-demo.html?demo=flights). Sky Deck runs locally on this Mac. The demo uses labeled fictional positions, speeds, airlines and sample routes; it leaves the live feed unchanged.
+Open [Sky Deck](http://127.0.0.1:8765/sky-deck-demo.html), [live Aircraft mode](http://127.0.0.1:8765/sky-deck-demo.html?view=aircraft), or [the three-plane design demo](http://127.0.0.1:8765/sky-deck-demo.html?demo=flights). The data companion runs locally on this Mac; the temporary Pi kiosk displays the same app on the TV. Keep the Mac awake and logged in for this preview. The demo uses labeled fictional positions, speeds, airlines and sample routes; it leaves the live feed unchanged.
 
 Aircraft tours use 18-second reading intervals: **Look outside**, **The journey**, and **Connected sky**. A flight stays selected for up to 54 seconds when all three views have valid data. Unavailable views are skipped. L/R still changes the aircraft immediately; B opens Details. The north-facing TV controls the look direction. Model pictures remain credited type references, while actual airlines and dated departure/arrival airports come from the [AeroDataBox connector](runtime/AERODATABOX.md).
 
-Live Aircraft mode shows **every fresh airborne report within 25 nautical miles**, including low-angle traffic over the ocean and Everglades. Positions expire from the map after 30 seconds; no sample planes fill gaps. One flight is highlighted at a time, and the full set participates in the tour. The optional close-view heuristic remains in the API but does not filter this regional map. An empty Aircraft view stays quiet; Auto continues through other scenes.
+Live Aircraft mode starts with fresh airborne reports within 25 nautical miles and shows those at least **10° above your horizon**. Adjust the minimum angle in the controller menu. Unknown and lower angles stay out of the tour; the map can still include high aircraft over the ocean and Everglades. Positions expire after 30 seconds, and sample planes never fill gaps. One eligible flight is highlighted at a time. An empty Aircraft view stays quiet; Auto continues through other scenes.
 
 ## Controls
 
@@ -18,7 +18,7 @@ Live Aircraft mode shows **every fresh airborne report within 25 nautical miles*
 | Living Room home | Select + Start | H |
 | Move through menus | D-pad | Arrows |
 
-In Night Details, X selects the next sky object. Viewing-direction calibration and **Weather ambience** are in the same controller menu. Ambience cycles through Soft sound, Video only and Off. A browser may need a keyboard/pointer interaction before accepting audio from controller input. Playback never changes system volume.
+In Night Details, X selects the next sky object. Viewing-direction calibration, minimum aircraft elevation and **Weather ambience** are in the same controller menu. Ambience cycles through Soft sound, Video only and Off. A browser may need a keyboard/pointer interaction before accepting audio from controller input. Playback never changes system volume.
 
 ## Weather, clouds and discoveries
 
@@ -53,3 +53,9 @@ The [Beejeezum/skydeck GitHub repository](https://github.com/Beejeezum/skydeck) 
 [Tests](tests/README.md) and [the validation record](preview-validation.json) document current desktop checks. Actual Buffalo input and final Pi/TV launch, playback and arcade return remain deployment acceptance work. The existing Pi installation has not been changed for Sky Deck.
 
 For current departure and arrival airports, follow [AeroDataBox setup](runtime/AERODATABOX.md). The Starter connector enforces bounded usage and recognizes a locally saved key without putting it in source control.
+
+## Switching between games and the TV display
+
+Recalbox remains the default OS. Choose **Sky Deck TV** in its game menu to request a one-time boot into the existing Raspberry Pi desktop and kiosk. The Buffalo can make that selection without using the NOOBS boot picker. From the TV preview, hold **L + R + Select + Start for three seconds** to return to games; this return chord still needs a physical test. A startup guard requests games if the preview cannot establish readiness. The existing game library and saves are preserved.
+
+The current Pi uses a browser compatibility adapter for its old Chromium. Modern Pi OS and a Pi-local data server are a later migration. GitHub CI checks source changes; it does not automatically install new code on the TV.

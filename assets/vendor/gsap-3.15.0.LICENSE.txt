@@ -1,0 +1,7 @@
+GSAP3.15.0
+
+License: Standard 'no charge' license: https://gsap.com/standard-license.
+
+Official complete license terms: https://gsap.com/community/standard-license/
+
+GSAP is not MIT-licensed. Preserve the proprietary notices in the unmodified distribution. This file identifies the applicable license; it does not replace or expand its terms.

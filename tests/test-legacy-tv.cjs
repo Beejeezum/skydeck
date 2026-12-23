@@ -110,7 +110,7 @@ async function rejected(p,pattern){await assert.rejects(p,error=>pattern.test(St
  await check('adapter loads before application modules and layout rules stay gated',async()=>{
    const html=fs.readFileSync(path.join(root,'sky-deck-demo.html'),'utf8');const scripts=[...html.matchAll(/<script\b[^>]*src="([^"]+)"[^>]*>/g)].map(m=>m[1]);assert.match(scripts[0],/^assets\/legacy-tv\.js/);assert.ok(scripts.every(s=>fs.existsSync(path.join(root,s.split('?')[0]))));assert.ok(html.indexOf('legacy-tv.css')>html.indexOf('flight-cinema.css'));
    const css=fs.readFileSync(path.join(root,'assets/legacy-tv.css'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');for(const block of css.matchAll(/([^{}]+)\{/g)){const selector=block[1].trim();if(selector.startsWith('@'))continue;for(const part of selector.split(','))assert.match(part.trim(),/^(?:html)?\.legacy-tv\b/);}
-   assert.match(css,/top: 0; right: 0; bottom: 0; left: 0/);assert.match(css,/grid-column-gap/);assert.match(css,/--tv-label: 24px/);assert.match(css,/animation: none !important/);
+   assert.match(css,/top:0;right:0;bottom:0;left:0/);assert.match(css,/grid-column-gap/);assert.doesNotMatch(css,/--tv-headline|font-size: 10[0-9]px/);assert.match(css,/animation:none!important/);
  });
  console.log('PASS: '+checks+' legacy-TV offline fixture groups. Actual Chromium/Pi rendering is a separate check.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

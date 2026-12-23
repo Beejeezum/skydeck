@@ -1,0 +1,12 @@
+{
+  "name": "GSAP core",
+  "version": "3.15.0",
+  "publisher": "GreenSock / Webflow",
+  "source": "https://registry.npmjs.org/gsap/-/gsap-3.15.0.tgz",
+  "packageFile": "package/dist/gsap.min.js",
+  "license": "Standard 'no charge' license: https://gsap.com/standard-license.",
+  "licenseUrl": "https://gsap.com/community/standard-license/",
+  "packageIntegrity": "sha512-dMW4CWBTUK1AEEDeZc1g4xpPGIrSf9fJF960qbTZmN/QwZIWY5wgliS6JWl9/25fpTGJrMRtSjGtOmPnfjZB+A==",
+  "fileSha256": "92bb9a96476f983d212a2bc4f54c889039c1696dd4461d40a736860938570fbb",
+  "changes": "None. Official minified core distribution, including original copyright/license header, copied unchanged. No plugins, CDN runtime requests or package execution."
+}

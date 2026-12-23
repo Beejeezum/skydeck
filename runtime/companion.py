@@ -559,7 +559,11 @@ class DashboardService:
                 selected = map_data['traffic']['tourIds']
                 lookups = flight_lookup_ids
                 if lookups == 'auto':
-                    candidates = [row for row in values['aircraft'] if row['id'] in selected]
+                    # Automatic requests use the default sky-view threshold. Explicit
+                    # UI focus has already used the user's chosen threshold.
+                    candidates = [row for row in values['aircraft'] if row['id'] in selected
+                                  and finite_number(row.get('elevation')) is not None
+                                  and 10 <= finite_number(row.get('elevation')) <= 90]
                     candidates.sort(key=lambda row: (not re.fullmatch(r'[A-Z]{3}[0-9][A-Z0-9]{0,5}', str(row.get('callsign') or '').strip()), selected.index(row['id'])))
                     lookups = [candidates[0]['id']] if candidates else []
                 args = (copy.deepcopy(values['aircraft']), selected)
